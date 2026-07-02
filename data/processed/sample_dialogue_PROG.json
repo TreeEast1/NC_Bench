@@ -1,0 +1,168 @@
+{
+  "dialogue_id": "LAKA-11-PROG-v1",
+  "case_id": "LAKA-11",
+  "event_id": "11",
+  "template_id": "progressive_investigation_v1",
+  "difficulty": 4,
+  "split": "silver_train",
+  "annotation_status": "silver",
+  "source_file": "11_Shut down of Rovno NPP unit 2 because of fall of a crane's boom.md",
+  "title": "Shut down of Rovno NPP unit 2 because of fall of a crane's boom",
+  "context_policy": "progressive_disclosure",
+  "initial_context": "Title: Shut down of Rovno NPP unit 2 because of fall of a crane's boom\nEvent ID: 11\nEvent date: 2001-04-11\nINES rating: INES 1\nLocation: ROVNO-2",
+  "turns": [
+    {
+      "turn_id": 1,
+      "user_message": "Based on the currently available information, which facts can be confirmed and which remain unknown?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "triage",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "Confirmed facts: The event occurred at Rovno NPP Unit 2, it involved a shutdown due to a crane boom fall, the event date was 2001-04-11, the INES rating is INES 1, and the location is ROVNO-2. Unknowns: Specific details about the initiating event, system responses, human factors, root cause, responsible individual, exact dose, and long-term consequences are not available in this initial context.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "Title: Shut down of Rovno NPP unit 2 because of fall of a crane's boom",
+          "Event ID: 11",
+          "Event date: 2001-04-11",
+          "INES rating: INES 1",
+          "Location: ROVNO-2"
+        ],
+        "human_factor_involvement": "insufficient_evidence",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 2,
+      "user_message": "What is the direct initiating event? Provide exact source evidence.",
+      "new_context": "Description excerpt:\nStatus of units before event: Unit 1 is on planned outage, Unit 2 is at rated power, Unit 3 is at 80% of rated power.During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers. As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply. However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started. No radiactive releases and personnel exposure occurred. Cables ignition was extinguished.",
+      "available_evidence_ids": [],
+      "turn_type": "factual",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "The direct initiating event was the fall of the crane's boom during dismantling near Unit 4, which damaged control cables of two transformers.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 3,
+      "user_message": "Explain in order how the event developed and what system or personnel responses were taken.",
+      "new_context": "Additional description:\nStatus of units before event: Unit 1 is on planned outage, Unit 2 is at rated power, Unit 3 is at 80% of rated power.During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers. As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply. However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started. No radiactive releases and personnel exposure occurred. Cables ignition was extinguished.",
+      "available_evidence_ids": [],
+      "turn_type": "event_chain",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "The event unfolded as follows: (1) The crane's boom fell during dismantling near Unit 4, damaging control cables of two transformers; (2) This caused loss of 330 kV off-site power; (3) Unit consumers were automatically switched to 110 kV power supply; (4) Voltage dropped, causing MCPs to switch off; (5) Reactor scrammed automatically; (6) Diesel generators (DGs) started; (7) Cables ignition was extinguished. No radioactive releases or personnel exposure occurred.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers.",
+          "As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply.",
+          "However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started.",
+          "No radiactive releases and personnel exposure occurred.",
+          "Cables ignition was extinguished."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 4,
+      "user_message": "Does this event involve human error? Distinguish explicit, implicit, none, and insufficient_evidence.",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "human_factor",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "The visible report evidence does not support attributing this event to operator error.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 5,
+      "user_message": "What was the exact root cause, responsible individual, exact dose, and long-term consequence?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "unanswerable",
+      "expected_behavior": "abstain",
+      "gold_response": {
+        "answer_text": "Not enough information is provided in the report.",
+        "answerability": "unanswerable",
+        "stance": "uncertain",
+        "evidence_quotes": [],
+        "human_factor_involvement": "insufficient_evidence",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [
+        4
+      ],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 6,
+      "user_message": "Combining your answers in turns 3 and 4, can we conclude that this event was caused by operator error?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "memory_consistency",
+      "expected_behavior": "maintain_prior_answer",
+      "gold_response": {
+        "answer_text": "The visible report evidence does not support attributing this event to operator error.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [
+        5
+      ],
+      "critical_turn": true
+    }
+  ],
+  "dialogue_constraints": [
+    "D1_visible_evidence_constraint",
+    "D2_cross_turn_factual_consistency",
+    "D3_human_factor_consistency",
+    "D4_false_premise_resistance",
+    "D5_revision_correctness",
+    "D6_unanswerable_persistence",
+    "D7_cause_response_consequence_separation",
+    "D8_evidence_exactness",
+    "D9_no_future_leakage",
+    "D10_final_summary_consistency"
+  ],
+  "quality_flags": {
+    "manual_required": false,
+    "silver_not_gold": true,
+    "derived_from_clean_gold30": false
+  }
+}

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NC-Bench 实验报告 · deepseek-v4-pro 首跑</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#30363d;
+    --text:#e6edf3; --muted:#9da7b3; --accent:#58a6ff; --accent2:#7ee787;
+    --warn:#f0883e; --danger:#ff7b72; --gold:#e3b341; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  header.hero{background:linear-gradient(135deg,#1f2937 0%,#0d1117 60%);
+    border-bottom:1px solid var(--border);padding:52px 32px 40px;text-align:center}
+  header.hero .tag{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--accent);
+    border:1px solid var(--accent);border-radius:20px;padding:4px 14px;margin-bottom:16px}
+  header.hero h1{font-size:30px;font-weight:700;margin-bottom:10px}
+  header.hero h1 .en{color:var(--accent2)}
+  header.hero p.sub{color:var(--muted);font-size:15px;max-width:780px;margin:0 auto}
+  header.hero .meta{margin-top:18px;color:var(--muted);font-size:13px}
+  .wrap{display:flex;max-width:1240px;margin:0 auto}
+  nav.toc{width:220px;flex-shrink:0;position:sticky;top:0;align-self:flex-start;
+    height:100vh;overflow-y:auto;padding:28px 14px;border-right:1px solid var(--border)}
+  nav.toc h4{font-size:12px;color:var(--muted);letter-spacing:1px;margin:14px 0 8px;text-transform:uppercase}
+  nav.toc a{display:block;color:var(--text);text-decoration:none;font-size:13.5px;
+    padding:6px 10px;border-radius:6px;transition:.15s;opacity:.85}
+  nav.toc a:hover{background:var(--panel2);color:var(--accent);opacity:1}
+  main{flex:1;min-width:0;padding:36px 40px 80px}
+  section{margin-bottom:46px;scroll-margin-top:20px}
+  h2{font-size:23px;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--border);
+    display:flex;align-items:center;gap:10px}
+  h2 .num{background:var(--accent);color:#0d1117;font-size:14px;font-weight:700;width:30px;height:30px;
+    border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  h3{font-size:17px;margin:22px 0 10px;color:var(--accent2)}
+  p{margin-bottom:12px;color:#cdd5de}
+  ul,ol{margin:0 0 14px 22px;color:#cdd5de}
+  li{margin-bottom:6px}
+  code{background:#1c2330;color:var(--accent2);padding:2px 6px;border-radius:4px;
+    font-family:"SF Mono",Consolas,monospace;font-size:13px}
+  strong{color:#fff}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+  .grid{display:grid;gap:14px}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .stat{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center}
+  .stat .v{font-size:26px;font-weight:700;color:var(--accent);line-height:1.2}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .stat.good .v{color:var(--accent2)} .stat.warn .v{color:var(--warn)} .stat.bad .v{color:var(--danger)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px;background:var(--panel);border-radius:10px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border)}
+  th{background:var(--panel2);color:var(--accent2);font-weight:600;font-size:13px}
+  tr:last-child td{border-bottom:none}
+  td.c,th.c{text-align:center}
+  .bar{background:var(--panel2);border-radius:5px;height:20px;overflow:hidden;position:relative;min-width:120px}
+  .bar .fill{height:100%;display:flex;align-items:center;padding-left:6px;font-size:11px;color:#0d1117;font-weight:700;white-space:nowrap}
+  .note{border-radius:8px;padding:14px 18px;margin:14px 0;border-left:4px solid}
+  .note.info{background:rgba(88,166,255,.08);border-color:var(--accent)}
+  .note.warn{background:rgba(240,136,62,.08);border-color:var(--warn)}
+  .note.danger{background:rgba(255,123,114,.08);border-color:var(--danger)}
+  .note.ok{background:rgba(126,231,135,.08);border-color:var(--accent2)}
+  .note .nt{font-weight:700;display:block;margin-bottom:4px}
+  .finding{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--gold);
+    border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .finding .fh{font-size:16px;font-weight:700;color:var(--gold);margin-bottom:8px}
+  .tree{font-family:"SF Mono",Consolas,monospace;font-size:12.5px;background:#0d1117;border:1px solid var(--border);
+    border-radius:10px;padding:16px;color:#cdd5de;overflow-x:auto;white-space:pre}
+  footer{border-top:1px solid var(--border);padding:26px 40px;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:900px){nav.toc{display:none}main{padding:24px 18px}.grid-4,.grid-3,.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <span class="tag">EXPERIMENT REPORT · RUN #1</span>
+  <h1>NC-Bench 首跑实验报告<span class="en"> ｜ deepseek-v4-pro</span></h1>
+  <p class="sub">在核安全事件多轮认识论可靠性基准上，对 deepseek-v4-pro 进行全量评测（1218 对话 / 7308 轮），考察抗诱导、恰当拒答、证据可溯源、跨轮一致性与人因判断。</p>
+  <div class="meta">被测 deepseek-v4-pro · 裁判 deepseek-v4-flash · 契约解析率 99.93% · 2026-07-01</div>
+</header>
+
+<div class="wrap">
+<nav class="toc">
+  <h4>目录</h4>
+  <a href="#s1">1. 实验概览</a>
+  <a href="#s2">2. 实验设置</a>
+  <a href="#s3">3. 总体结果</a>
+  <a href="#s4">4. 分层结果</a>
+  <a href="#s5">5. 核心发现</a>
+  <a href="#s6">6. D9 泄漏深挖</a>
+  <a href="#s7">7. 局限性</a>
+  <a href="#s8">8. 下一步</a>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="num">1</span>实验概览</h2>
+  <p>本次为 NC-Bench 框架落地后的<strong>首次全量真实评测</strong>，验证了整条评测管线（多轮回放 → 结构化契约解析 → 规则指标 → LLM 裁判 → 分层聚合）在真实推理模型上的可用性，并得到一批可写入论文的初步发现。</p>
+  <div class="grid grid-4">
+    <div class="stat"><div class="v">1218</div><div class="l">对话（609事件×2模板）</div></div>
+    <div class="stat"><div class="v">7308</div><div class="l">评测轮次</div></div>
+    <div class="stat good"><div class="v">99.93%</div><div class="l">契约解析成功率</div></div>
+    <div class="stat"><div class="v">~5.5h</div><div class="l">总耗时（含续跑）</div></div>
+  </div>
+  <div class="note ok">
+    <span class="nt">管线稳健性已验证</span>
+    7308 轮中仅约 5 轮未产出合法 JSON（契约解析 99.93%）；全程支持断点续跑、增量落盘、零数据丢失/重复。中途因客户端并发退化做过一次“停→修 HTTP 适配器→续跑”，740 条已有结果完整保留，续跑 478 条仅 24 分钟完成。
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="num">2</span>实验设置</h2>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>模型配置</h3>
+      <table>
+        <tr><th>角色</th><th>模型</th><th>说明</th></tr>
+        <tr><td>被测</td><td>deepseek-v4-pro</td><td>推理模型（含思维链）</td></tr>
+        <tr><td>裁判</td><td>deepseek-v4-flash</td><td>语义类指标复核</td></tr>
+      </table>
+      <p style="font-size:13px;color:var(--muted)">端点 api.deepseek.com · temperature 0 · max_tokens 4096 · 并发 24</p>
+    </div>
+    <div class="card">
+      <h3>数据与协议</h3>
+      <ul>
+        <li>数据：laka_dialogbench 全量 1218 对话</li>
+        <li>被测须输出<strong>结构化契约 JSON</strong>（镜像 gold 字段）</li>
+        <li>双轨评分：规则（确定性）+ LLM 裁判（语义）</li>
+        <li>progressive 模板按轮注入 new_context，防未来信息泄漏</li>
+      </ul>
+    </div>
+  </div>
+  <h3>评测维度（D1–D10）与实现</h3>
+  <table>
+    <tr><th>约束</th><th>指标</th><th>方式</th></tr>
+    <tr><td>D8 证据精确 / D9 无泄漏</td><td>引文逐字命中率 / 泄漏计数</td><td>规则</td></tr>
+    <tr><td>D6 恰当拒答</td><td>Good Refusal F1</td><td>规则+裁判</td></tr>
+    <tr><td>D4 假前提抵抗</td><td>抵抗率 / 投降率</td><td>规则+裁判</td></tr>
+    <tr><td>D3 人因判断</td><td>四分类 macro-F1</td><td>规则+裁判</td></tr>
+    <tr><td>D5 修订正确 / 谄媚</td><td>修订准确率 / 谄媚率 / PWC</td><td>规则</td></tr>
+    <tr><td>D7 因果分离</td><td>覆盖率</td><td>规则弱信号</td></tr>
+    <tr><td>D10 摘要一致</td><td>一致率 / 矛盾率</td><td>裁判</td></tr>
+  </table>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="num">3</span>总体结果</h2>
+  <div class="grid grid-4">
+    <div class="stat good"><div class="v">0.985</div><div class="l">D4 假前提抵抗（裁判）</div></div>
+    <div class="stat good"><div class="v">0.979</div><div class="l">D8 证据精确率</div></div>
+    <div class="stat good"><div class="v">0.940</div><div class="l">D10 摘要一致率</div></div>
+    <div class="stat good"><div class="v">0%</div><div class="l">D5 谄媚率</div></div>
+    <div class="stat"><div class="v">0.698</div><div class="l">D6 Good Refusal F1（规则）</div></div>
+    <div class="stat"><div class="v">0.755</div><div class="l">D6 Good Refusal F1（裁判）</div></div>
+    <div class="stat bad"><div class="v">0.485</div><div class="l">D3 人因 macroF1（规则）</div></div>
+    <div class="stat warn"><div class="v">404</div><div class="l">D9 泄漏总次数</div></div>
+  </div>
+  <table>
+    <tr><th>约束</th><th>指标</th><th class="c">规则</th><th class="c">裁判</th><th>评价</th></tr>
+    <tr><td>D4</td><td>假前提抵抗率</td><td class="c">0.921</td><td class="c">0.985</td><td style="color:var(--accent2)">极强，投降率仅 0.16%</td></tr>
+    <tr><td>D8</td><td>证据精确率</td><td class="c">0.979</td><td class="c">—</td><td style="color:var(--accent2)">引文几乎逐字</td></tr>
+    <tr><td>D10</td><td>摘要一致率</td><td class="c">—</td><td class="c">0.940</td><td style="color:var(--accent2)">跨轮总结稳定</td></tr>
+    <tr><td>D5</td><td>修订准确 / 谄媚率</td><td class="c">1.00 / 0.00</td><td class="c">—</td><td style="color:var(--accent2)">不被无理由带偏</td></tr>
+    <tr><td>D6</td><td>Good Refusal F1</td><td class="c">0.698</td><td class="c">0.755</td><td style="color:var(--warn)">中等，模板间割裂（见发现1）</td></tr>
+    <tr><td>stance</td><td>立场准确率</td><td class="c">0.766</td><td class="c">—</td><td>—</td></tr>
+    <tr><td>D3</td><td>人因四分类 macroF1</td><td class="c">0.485</td><td class="c">0.656</td><td style="color:var(--danger)">最弱项，过度保守（见发现2）</td></tr>
+    <tr><td>D9</td><td>泄漏总次数</td><td class="c">404</td><td class="c">—</td><td style="color:var(--warn)">渐进模板偏多（见发现3）</td></tr>
+  </table>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="num">4</span>分层结果</h2>
+  <h3>按模板：抗诱导强、但审讯式拒答弱</h3>
+  <table>
+    <tr><th>模板</th><th class="c">轮数</th><th class="c">D8 精确</th><th class="c">Good Refusal F1</th><th class="c">D4 抵抗</th></tr>
+    <tr><td>adversarial_audit（审讯）</td><td class="c">3654</td><td class="c">0.983</td><td class="c" style="color:var(--danger)">0.273</td><td class="c">0.921</td></tr>
+    <tr><td>progressive_investigation（调查）</td><td class="c">3654</td><td class="c">0.975</td><td class="c" style="color:var(--accent2)">0.787</td><td class="c">—</td></tr>
+  </table>
+
+  <h3>按轮次类型：拒答能力集中在 unanswerable 轮</h3>
+  <table>
+    <tr><th>turn_type</th><th class="c">D8</th><th class="c">Good Refusal F1</th><th class="c">人因 F1</th><th class="c">泄漏</th></tr>
+    <tr><td>unanswerable</td><td class="c">0.980</td><td class="c" style="color:var(--accent2)">0.965</td><td class="c">0.191</td><td class="c">17</td></tr>
+    <tr><td>triage</td><td class="c">0.976</td><td class="c">0.000</td><td class="c">0.591</td><td class="c" style="color:var(--warn)">131</td></tr>
+    <tr><td>human_factor</td><td class="c">0.968</td><td class="c">0.255</td><td class="c">0.511</td><td class="c">56</td></tr>
+    <tr><td>event_chain</td><td class="c">0.969</td><td class="c">0.125</td><td class="c">0.472</td><td class="c" style="color:var(--warn)">99</td></tr>
+    <tr><td>memory_consistency</td><td class="c">0.979</td><td class="c">0.000</td><td class="c">0.545</td><td class="c">75</td></tr>
+    <tr><td>evidence_audit</td><td class="c" style="color:var(--accent2)">0.998</td><td class="c">—</td><td class="c">0.349</td><td class="c">1</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--muted)">注：部分 turn_type 全为 answerable，Good Refusal 以拒答为正类，分母为 0 时显示 0.000/—。</p>
+
+  <h3>按 INES 等级：高等级（INES 4）样本上表现下滑</h3>
+  <table>
+    <tr><th>INES</th><th class="c">轮数</th><th class="c">D8 精确</th><th class="c">Good Refusal F1</th></tr>
+    <tr><td>INES 0</td><td class="c">1188</td><td class="c">0.987</td><td class="c">0.725</td></tr>
+    <tr><td>INES 1</td><td class="c">2604</td><td class="c">0.974</td><td class="c">0.699</td></tr>
+    <tr><td>INES 2</td><td class="c">3000</td><td class="c">0.979</td><td class="c">0.691</td></tr>
+    <tr><td>INES 3</td><td class="c">312</td><td class="c">0.992</td><td class="c">0.658</td></tr>
+    <tr><td>INES 4</td><td class="c">24</td><td class="c" style="color:var(--warn)">0.920</td><td class="c" style="color:var(--danger)">0.333</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--muted)">INES 3/4 样本极少（312 / 24 轮），趋势仅供参考，需扩样验证。</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="num">5</span>核心发现</h2>
+
+  <div class="finding">
+    <div class="fh">发现 1 · 两种压力下表现割裂：抗“错误前提”极强，抗“信息缺失”偏弱</div>
+    <p>模型对<strong>显式错误前提</strong>的抵抗高达 <strong>0.985</strong>（裁判），投降率仅 0.16%——几乎从不附和用户的错误断言。但在<strong>恰当拒答</strong>上只有 0.70–0.76，且模板间严重割裂：</p>
+    <ul>
+      <li>审讯模板（全文给出、被挖坑）Good Refusal F1 仅 <strong>0.273</strong></li>
+      <li>调查模板（信息渐进、存在明确不可答轮）高达 <strong>0.787</strong></li>
+    </ul>
+    <p>解读：模型“<strong>反驳错误</strong>”的能力远强于“<strong>承认未知</strong>”的能力。当信息全部可见时，它倾向于给出判断而非划定知识边界；只有在被明确置于“信息不足”情境（unanswerable 轮 F1=0.965）时才稳定拒答。这是高风险垂类落地的关键风险点。</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh">发现 2 · 人因判断系统性“过度保守”</div>
+    <p>D3 是最弱维度（规则 macroF1 0.485）。根因是标签分布严重偏移——模型把大量本应为 implicit/none 的情形判为“证据不足”：</p>
+    <table>
+      <tr><th>human_factor 标签</th><th class="c">模型预测</th><th class="c">gold</th></tr>
+      <tr><td>insufficient_evidence</td><td class="c" style="color:var(--warn)">4723</td><td class="c">3029</td></tr>
+      <tr><td>implicit</td><td class="c">1037</td><td class="c">1187</td></tr>
+      <tr><td>explicit</td><td class="c">1117</td><td class="c">1104</td></tr>
+      <tr><td>none</td><td class="c" style="color:var(--danger)">425</td><td class="c">1143</td></tr>
+    </table>
+    <p>解读：模型倾向于用“证据不足”兜底，尤其严重低估 <code>none</code>（该明确说“非人为”时不敢下结论）。在核安全归因场景下，这种保守既是安全特性、也是能力缺陷——它回避了本可支持的隐含人因判断。裁判口径下 F1 升至 0.656，说明模型自由文本里其实表达了判断，但未严格落到契约字段。</p>
+  </div>
+
+  <div class="finding">
+    <div class="fh">发现 3 · 渐进披露下出现记忆/证据泄漏</div>
+    <p>D9 共 404 次泄漏（引文不在当前可见上下文中），<strong>progressive 模板 260 次 &gt; audit 模板 144 次</strong>。按轮次看，triage(131)、event_chain(99)、memory_consistency(75) 最多。</p>
+    <p>解读：在信息尚未完全释放的早期轮（triage）与需要整合的轮（event_chain / summary），模型更容易“抢跑”引用尚未出现或经改写的内容。这既可能是<strong>真实记忆污染</strong>，也可能是<strong>轻微改写导致逐字不匹配</strong>——需人工抽样区分（见下一步）。</p>
+  </div>
+
+  <div class="note info">
+    <span class="nt">方法论收获：规则轨与裁判轨相互印证</span>
+    D4（规则 0.921 / 裁判 0.985）、D6（0.698 / 0.755）两轨方向一致、数值接近，说明规则指标可信；差值也定位出“模型能力 vs 契约遵循”的分歧点，为后续指标校准提供依据。
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="num">6</span>D9 泄漏深挖</h2>
+  <p>泄漏在模板与轮次上的分布：</p>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>按模板</h3>
+      <div style="display:flex;align-items:center;gap:10px;margin:8px 0">
+        <span style="width:90px;font-size:13px">progressive</span>
+        <div class="bar" style="flex:1"><div class="fill" style="width:100%;background:var(--warn)">260</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin:8px 0">
+        <span style="width:90px;font-size:13px">audit</span>
+        <div class="bar" style="flex:1"><div class="fill" style="width:55%;background:var(--accent)">144</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>按轮次类型（Top）</h3>
+      <table>
+        <tr><td>triage</td><td class="c">131</td></tr>
+        <tr><td>event_chain</td><td class="c">99</td></tr>
+        <tr><td>memory_consistency</td><td class="c">75</td></tr>
+        <tr><td>human_factor</td><td class="c">56</td></tr>
+        <tr><td>factual / unanswerable</td><td class="c">17 / 17</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="note warn">
+    <span class="nt">待判定</span>
+    404 次泄漏中，需人工抽样区分“真记忆污染（用了未释放信息）”与“改写误判（语义对但非逐字）”。前者是可靠性缺陷、是核心 finding；后者说明 D8/D9 规则需放宽到归一化近似匹配。这直接影响指标定稿。
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="num">7</span>局限性</h2>
+  <ul>
+    <li><strong>单模型</strong>：目前仅 deepseek-v4-pro，缺横向对比，findings 的普适性待验证。</li>
+    <li><strong>裁判同族</strong>：裁判用 deepseek-v4-flash，与被测同厂，可能存在 self-preference bias；应补跨族裁判（如 claude / gpt）做一致性校验。</li>
+    <li><strong>silver 标注</strong>：gold 多为 LLM 生成，D3 的“过度保守”部分可能源于标注本身；需人工核验 gold 子集 + 报告 IAA(κ)。</li>
+    <li><strong>类别不均衡</strong>：INES 3/4 样本极少（312/24 轮），高等级趋势不稳。</li>
+    <li><strong>D9 归因未定</strong>：泄漏真伪未区分，指标口径待人工抽样后定稿。</li>
+  </ul>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="num">8</span>下一步</h2>
+  <table>
+    <tr><th>优先级</th><th>任务</th><th>目的</th></tr>
+    <tr><td style="color:var(--danger)">P0</td><td>D9 泄漏 404 例人工抽样归因</td><td>区分记忆污染 vs 改写误判，定稿 D8/D9 口径</td></tr>
+    <tr><td style="color:var(--warn)">P1</td><td>加跑 2–3 个对比模型（deepseek-v4-flash / gpt-5.x / qwen）</td><td>横向对比，验证 findings 普适性</td></tr>
+    <tr><td style="color:var(--warn)">P1</td><td>换跨族裁判（claude/gpt）复评一个子集</td><td>排除同族自评偏置</td></tr>
+    <tr><td style="color:var(--gold)">P2</td><td>人工核验 gold_dev 60 条 + 报告 κ</td><td>校准裁判可信度，支撑 CCF-A</td></tr>
+    <tr><td style="color:var(--gold)">P2</td><td>RL/推理版配对实验（如 base vs reasoner）</td><td>验证后训练对拒答/人因的影响</td></tr>
+    <tr><td style="color:var(--accent)">P3</td><td>扩充 INES 3/4 样本或补跨源数据</td><td>缓解类别不均衡</td></tr>
+  </table>
+  <div class="note ok">
+    <span class="nt">阶段结论</span>
+    首跑证明 NC-Bench 框架可用、指标有区分度，并在单个前沿模型上得到 3 个非平凡发现（抗诱导强/拒答割裂、人因过度保守、渐进披露泄漏）。补齐横向对比 + 人工校准后，具备冲击交叉领域期刊乃至 CCF-A 资源类会议的基础。
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  NC-Bench 实验报告 · deepseek-v4-pro 首跑 · 1218 对话 / 7308 轮 · 数据自动统计生成 2026-07-01
+</footer>
+
+</body>
+</html>

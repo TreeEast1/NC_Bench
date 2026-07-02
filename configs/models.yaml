@@ -1,0 +1,46 @@
+# 被测模型清单（供 scripts/compare_models.py 批量评测）
+# 每项: provider / name / 可选 base_url / 可选 api_key_env / 备注 tag
+
+models:
+  # ===== 闭源旗舰（天花板 / sycophancy 对比） =====
+  - provider: openai
+    name: gpt-4o
+    tag: closed_flagship
+  - provider: anthropic
+    name: claude-3-5-sonnet-20241022
+    tag: closed_flagship
+  - provider: gemini
+    name: gemini-1.5-pro
+    tag: closed_flagship
+
+  # ===== 开源主力（本地 vLLM, 需先起服务） =====
+  - provider: vllm
+    name: Qwen2.5-7B-Instruct
+    base_url: http://localhost:8000/v1
+    tag: open_instruct
+  - provider: vllm
+    name: Qwen2.5-72B-Instruct
+    base_url: http://localhost:8000/v1
+    tag: open_instruct
+  - provider: vllm
+    name: Meta-Llama-3.1-8B-Instruct
+    base_url: http://localhost:8001/v1
+    tag: open_instruct
+
+  # ===== RL / 推理版配对（验证后训练对拒答/忠实度的影响） =====
+  - provider: deepseek
+    name: deepseek-chat
+    base_url: https://api.deepseek.com
+    api_key_env: DEEPSEEK_API_KEY
+    tag: rl_paired
+  - provider: deepseek
+    name: deepseek-reasoner
+    base_url: https://api.deepseek.com
+    api_key_env: DEEPSEEK_API_KEY
+    tag: rl_paired
+
+  # ===== 轻量对照（下界 / 区分度） =====
+  - provider: vllm
+    name: Qwen2.5-1.5B-Instruct
+    base_url: http://localhost:8000/v1
+    tag: small_baseline

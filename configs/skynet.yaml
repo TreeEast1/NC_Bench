@@ -1,0 +1,54 @@
+# NC-Bench 配置 · DeepSeek 官方 API (api.deepseek.com)
+# 用法:
+#   export NCBENCH_API_KEY='sk-...'
+#   python scripts/run_eval.py --config configs/skynet.yaml --split gold_dev
+# 注: api_key 优先用环境变量 NCBENCH_API_KEY 或命令行 --api-key, 不建议写进文件。
+
+data:
+  path: data/processed/laka_dialogbench_1218.jsonl
+  split: gold_dev
+  templates:
+    - adversarial_audit_v1
+    - progressive_investigation_v1
+
+# 被测模型 (走零依赖 http 适配器)
+model:
+  provider: http                              # http 适配器, 无需 openai 包
+  name: deepseek-v4-pro                       # DeepSeek 官方 V4Pro
+  base_url: https://api.deepseek.com          # 官方端点
+  temperature: 0.0
+  max_tokens: 4096                            # 推理模型思维链占输出, 需给足
+  system_prompt: src/nc_bench/prompts/task_prompt.md
+  system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
+
+# 裁判: 同账户用 deepseek-v4-flash (快/便宜; 跨族裁判需另配 key)
+judge:
+  enabled: true
+  provider: http
+  name: deepseek-v4-flash
+  base_url: https://api.deepseek.com
+  temperature: 0.0
+  max_tokens: 2048
+  self_consistency_votes: 1
+  prompts:
+    semantic_match: src/nc_bench/prompts/judge/semantic_match.md
+    refusal: src/nc_bench/prompts/judge/refusal_judge.md
+    summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
+    false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
+    human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+
+metrics:
+  evidence_exactness: true
+  refusal: true
+  false_premise: true
+  human_factor: true
+  stance: true
+  consistency: true
+  separation: true
+
+run:
+  rules_only: false
+  max_dialogues: null
+  cache_dir: results/cache
+  out_dir: results
+  seed: 42

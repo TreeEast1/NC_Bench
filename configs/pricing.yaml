@@ -1,0 +1,21 @@
+# 模型单价 (USD / 1M tokens)，用于成本统计。按需更新为最新价。
+# 缺失的模型按 0 计（如本地开源）。
+
+gpt-4o:
+  input: 2.5
+  output: 10.0
+gpt-4o-mini:
+  input: 0.15
+  output: 0.6
+claude-3-5-sonnet-20241022:
+  input: 3.0
+  output: 15.0
+gemini-1.5-pro:
+  input: 1.25
+  output: 5.0
+deepseek-chat:
+  input: 0.27
+  output: 1.1
+deepseek-reasoner:
+  input: 0.55
+  output: 2.19

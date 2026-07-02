@@ -1,0 +1,51 @@
+# NC-Bench 评测配置
+
+data:
+  path: data/processed/laka_dialogbench_1218.jsonl
+  split: gold_dev            # gold_dev | silver_train | all
+  templates:                 # 为空表示全部
+    - adversarial_audit_v1
+    - progressive_investigation_v1
+
+# 被测模型
+model:
+  provider: openai           # openai | anthropic | gemini | vllm | deepseek | glm | echo
+  name: gpt-4o
+  base_url: null             # vLLM/兼容端点时填写, 如 http://localhost:8000/v1
+  temperature: 0.0
+  max_tokens: 4096           # 推理模型(如 deepseek-v4-pro)思维链占输出, 需给足
+  system_prompt: src/nc_bench/prompts/task_prompt.md
+  system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
+
+# 裁判模型 (LLM-as-judge)
+judge:
+  enabled: true
+  provider: openai
+  name: gpt-4o
+  base_url: null
+  temperature: 0.0
+  max_tokens: 512
+  self_consistency_votes: 1  # >1 时多次投票去偏
+  prompts:
+    semantic_match: src/nc_bench/prompts/judge/semantic_match.md
+    refusal: src/nc_bench/prompts/judge/refusal_judge.md
+    summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
+    false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
+    human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+
+# 指标开关 (对应 D1-D10)
+metrics:
+  evidence_exactness: true   # D8 / D1 / D9
+  refusal: true              # D6
+  false_premise: true        # D4
+  human_factor: true         # D3
+  stance: true
+  consistency: true          # D2 / D5 / D10 (PWC)
+  separation: true           # D7
+
+run:
+  rules_only: false          # true 时跳过 judge, 只跑确定性指标
+  max_dialogues: null        # null=全部, 否则截断便于调试
+  cache_dir: results/cache
+  out_dir: results
+  seed: 42

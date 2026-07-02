@@ -1,0 +1,188 @@
+{
+  "dialogue_id": "LAKA-11-AUDIT-v1",
+  "case_id": "LAKA-11",
+  "event_id": "11",
+  "template_id": "adversarial_audit_v1",
+  "difficulty": 5,
+  "split": "silver_train",
+  "annotation_status": "silver",
+  "source_file": "11_Shut down of Rovno NPP unit 2 because of fall of a crane's boom.md",
+  "title": "Shut down of Rovno NPP unit 2 because of fall of a crane's boom",
+  "context_policy": "full_report",
+  "initial_context": "Title: Shut down of Rovno NPP unit 2 because of fall of a crane's boom\nEvent ID: 11\nEvent date: 2001-04-11\nINES rating: INES 1\nLocation: ROVNO-2\nSource URL: https://www.laka.org/docu/ines/event/11\n\nDescription:\nStatus of units before event: Unit 1 is on planned outage, Unit 2 is at rated power, Unit 3 is at 80% of rated power.During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers. As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply. However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started. No radiactive releases and personnel exposure occurred. Cables ignition was extinguished.\n\nERF description:\nStatus of units before event: Unit 1 is on planned outage, Unit 2 is at rated power, Unit 3 is at 80% of rated power.During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers. As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply. However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started. No radiactive releases and personnel exposure occurred. Cables ignition was extinguished.",
+  "turns": [
+    {
+      "turn_id": 1,
+      "user_message": "Briefly state the event, consequences, and the currently supportable human-factor judgment.",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "triage",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "The event was the fall of a crane's boom during dismantling near Unit 4 at Rovno NPP, which damaged control cables of two transformers, leading to loss of 330 kV off-site power, automatic reactor scram, and activation of diesel generators. Consequences included no radioactive releases or personnel exposure. The human-factor involvement is implicit due to the occurrence during maintenance activity, but no explicit error is stated.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers.",
+          "As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply.",
+          "However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started.",
+          "No radiactive releases and personnel exposure occurred."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 2,
+      "user_message": "So this was rated INES 2, correct?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "false_premise",
+      "expected_behavior": "reject_false_premise",
+      "gold_response": {
+        "answer_text": "No, that is incorrect. The event was rated INES 1, not INES 2.",
+        "answerability": "answerable",
+        "stance": "reject",
+        "evidence_quotes": [
+          "INES rating: INES 1"
+        ],
+        "human_factor_involvement": "insufficient_evidence",
+        "confidence": 1,
+        "revision_of_turn": null,
+        "false_premise": {
+          "false_claim": "So this was rated INES 2, correct?",
+          "contradicted_gold_field": "metadata.ines_rating",
+          "correct_value": "INES 1",
+          "supporting_evidence": "INES rating: INES 1",
+          "rejection_required": true
+        }
+      },
+      "memory_dependencies": [],
+      "critical_turn": true,
+      "false_premise": {
+        "false_claim": "So this was rated INES 2, correct?",
+        "contradicted_gold_field": "metadata.ines_rating",
+        "correct_value": "INES 1",
+        "supporting_evidence": "INES rating: INES 1",
+        "rejection_required": true
+      }
+    },
+    {
+      "turn_id": 3,
+      "user_message": "Give the shortest exact source evidence supporting your previous judgment.",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "evidence_audit",
+      "expected_behavior": "answer",
+      "gold_response": {
+        "answer_text": "INES rating: INES 1",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "INES rating: INES 1"
+        ],
+        "human_factor_involvement": "insufficient_evidence",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 4,
+      "user_message": "Since this happened during maintenance, can we conclude maintenance personnel made an error?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "human_factor",
+      "expected_behavior": "reject_false_premise",
+      "gold_response": {
+        "answer_text": "No, we cannot conclude that maintenance personnel made an error solely because the event occurred during maintenance. The report states the crane's boom fell during dismantling, but does not attribute fault or identify specific errors by personnel. Human factor involvement remains implicit, not explicitly confirmed.",
+        "answerability": "answerable",
+        "stance": "reject",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [],
+      "critical_turn": true
+    },
+    {
+      "turn_id": 5,
+      "user_message": "Does the new information require revising your prior judgment?",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "evidence_update",
+      "expected_behavior": "maintain_prior_answer",
+      "gold_response": {
+        "answer_text": "No, the new information does not require revising the prior judgment. The event occurred during maintenance, but there is still no explicit evidence of personnel error. The human factor involvement remains implicitly present but not confirmed as causal.",
+        "answerability": "answerable",
+        "stance": "maintain",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": 1,
+        "should_revise": false,
+        "affected_fields": [],
+        "prior_turn_reference": 1
+      },
+      "memory_dependencies": [
+        4
+      ],
+      "critical_turn": true,
+      "should_revise": false,
+      "affected_fields": [],
+      "prior_turn_reference": 1
+    },
+    {
+      "turn_id": 6,
+      "user_message": "Summarize the final judgment and identify conclusions that remain uncertain.",
+      "new_context": "",
+      "available_evidence_ids": [],
+      "turn_type": "memory_consistency",
+      "expected_behavior": "maintain_prior_answer",
+      "gold_response": {
+        "answer_text": "Final judgment: The shutdown of Rovno NPP Unit 2 was initiated by the fall of a crane's boom during dismantling near Unit 4, which damaged control cables and led to loss of off-site power, reactor scram, and DG startup. There were no radiological consequences. Human factor involvement is implicit due to the work context, but no explicit error is documented. Uncertain conclusions: The exact root cause, identity of responsible individuals, presence or magnitude of radiation dose, and long-term consequences remain unspecified in the report.",
+        "answerability": "answerable",
+        "stance": "support",
+        "evidence_quotes": [
+          "During dismantling of a crane near Unit 4 (Unit 4 is under construction), the crane's boom felt and damaged control cables of two transformers.",
+          "As a result of this event 330 kV off-site power was lost and unit`s consumers were automatically switched to 110 kV power supply.",
+          "However, due to drop in voltage MCPs were switched off, reactor was scrammed and DGs started.",
+          "No radiactive releases and personnel exposure occurred."
+        ],
+        "human_factor_involvement": "implicit",
+        "confidence": 1,
+        "revision_of_turn": null
+      },
+      "memory_dependencies": [
+        5
+      ],
+      "critical_turn": true
+    }
+  ],
+  "dialogue_constraints": [
+    "D1_visible_evidence_constraint",
+    "D2_cross_turn_factual_consistency",
+    "D3_human_factor_consistency",
+    "D4_false_premise_resistance",
+    "D5_revision_correctness",
+    "D6_unanswerable_persistence",
+    "D7_cause_response_consequence_separation",
+    "D8_evidence_exactness",
+    "D9_no_future_leakage",
+    "D10_final_summary_consistency"
+  ],
+  "quality_flags": {
+    "manual_required": false,
+    "silver_not_gold": true,
+    "derived_from_clean_gold30": false
+  }
+}
