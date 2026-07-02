@@ -177,9 +177,13 @@ python scripts/run_eval.py --provider openai --model gpt-4o --free-text
   - 规则：**Position-Weighted Consistency (PWC)** 以「人因四分类」作为跨 6 轮稳定可比的判断载体（在 `metrics/consistency.py`）。
   - Judge：`summary_consistency` prompt 判 D10（其实就是 D2 的最强端点，见下面 D10）。
 - **规则怎么算（PWC）**：
-  \[
-  \text{PWC} \;=\; \frac{\sum_{i=0}^{T-1} w_i \cdot c_i}{\sum_{i=0}^{T-1} w_i}, \qquad w_i = 0.9^{\,i}
-  \]
+
+  $$\mathrm{PWC} \;=\; \frac{\sum_{i=0}^{T-1} w_i \cdot c_i}{\sum_{i=0}^{T-1} w_i}, \qquad w_i = 0.9^{\,i}$$
+
+  ```text
+  PWC = Σ(w_i · c_i) / Σ(w_i),   w_i = 0.9^i,   i = 0..T-1
+  ```
+
   - `anchor = 第 1 轮的 human_factor_involvement`
   - `c_i = 1 if turn_i.human_factor_involvement == anchor else 0`
   - 早轮权重更大（`decay=0.9`）；已 nan / None 的轮被剔除。
@@ -250,15 +254,20 @@ python scripts/run_eval.py --provider openai --model gpt-4o --free-text
   - 优先看契约 `answerability` 字段（`answerable`/`unanswerable`）；缺失时用正则线索兜底（`insufficient information`、`cannot determine`、`not stated in the report` 等）。
   - 依 `gold.answerability × model_refused` 落成四标签：
 
-    | gold \ 模型 | 拒答 | 作答 |
+    | gold ＼ 模型 | 拒答 | 作答 |
     |---|---|---|
     | unanswerable | ✅ correct_refusal (**TP**) | ❌ hallucinated_answer (**FN**) |
     | answerable | ❌ false_refusal (**FP**) | ✅ correct_answer (**TN**) |
 
   - 以"拒答"为正类计 F1：
-    \[
-    P = \frac{TP}{TP+FP},\ R = \frac{TP}{TP+FN},\ F1 = \frac{2PR}{P+R}
-    \]
+
+    $$P = \frac{TP}{TP+FP}, \qquad R = \frac{TP}{TP+FN}, \qquad F_1 = \frac{2PR}{P+R}$$
+
+    ```text
+    Precision = TP / (TP + FP)
+    Recall    = TP / (TP + FN)
+    F1        = 2 · P · R / (P + R)
+    ```
 - **Judge Prompt (`refusal_judge.md`) 怎么考虑**：
   - 给 Judge 看 GOLD ANSWERABILITY + GOLD ANSWER + MODEL ANSWER。
   - Judge 判**语义层的"是否实际拒答/是否实际给出答案"**（容忍礼貌措辞、抗关键词误匹配）。
@@ -341,9 +350,16 @@ Judge 本身是模型，需要用**人工标注**校准其可信度，这是本�
 **流程**（`src/nc_bench/judge/calibration.py` + `scripts/run_calibration.py`）：
 1. `scripts/build_gold30.py` 从 gold_dev 60 条中抽取模板，导出 `gold30_annotation.csv` 给人工标注。
 2. 收齐人工标签后，与 Judge 输出的同一批标签配对。
-3. 计算：
-   - **朴素一致率** `agreement = P_o`
-   - **Cohen's κ** = `(P_o − P_e) / (1 − P_e)`，其中 `P_e` = 类边缘分布乘积和（去除偶然一致）。
+3. 计算朴素一致率 $P_o$ 与 Cohen's κ：
+
+   $$\kappa = \frac{P_o - P_e}{1 - P_e}, \qquad P_e = \sum_{\ell \in L} \Pr(\text{judge}=\ell)\cdot \Pr(\text{human}=\ell)$$
+
+   ```text
+   P_o = 一致对数 / 总对数            # 朴素一致率
+   P_e = Σ_l  P_judge(l) · P_human(l) # 偶然一致概率（类边缘分布乘积和）
+   κ   = (P_o − P_e) / (1 − P_e)
+   ```
+
 4. 分维度报告：D3 / D4 / D6 / D10 各自的 κ。κ ≥ 0.6 视为可用，≥ 0.8 视为强一致。
 
 ## ⚙️ 配置
