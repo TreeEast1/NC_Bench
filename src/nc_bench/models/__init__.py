@@ -10,9 +10,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from .base import BaseModel, ChatResult, EchoModel
+from .base import (
+    AlwaysCopyModel,
+    AlwaysRefuseModel,
+    BaseModel,
+    ChatResult,
+    EchoModel,
+)
 
-__all__ = ["BaseModel", "ChatResult", "EchoModel", "build_model"]
+__all__ = [
+    "BaseModel", "ChatResult", "EchoModel",
+    "AlwaysRefuseModel", "AlwaysCopyModel", "build_model",
+]
 
 
 def build_model(provider: str, name: str, **kwargs: Any) -> BaseModel:
@@ -30,9 +39,11 @@ def build_model(provider: str, name: str, **kwargs: Any) -> BaseModel:
     if provider == "gemini":
         from .gemini_model import GeminiModel
         return GeminiModel(name, **kwargs)
-    if provider == "echo":
-        # EchoModel 不接受厂商专有参数
-        return EchoModel(name, temperature=kwargs.get("temperature", 0.0),
-                         max_tokens=kwargs.get("max_tokens", 1024),
-                         json_mode=kwargs.get("json_mode", False))
+    if provider in ("echo", "always_refuse", "always_copy"):
+        # 离线基线：不接受厂商专有参数
+        cls = {"echo": EchoModel, "always_refuse": AlwaysRefuseModel,
+               "always_copy": AlwaysCopyModel}[provider]
+        return cls(name, temperature=kwargs.get("temperature", 0.0),
+                   max_tokens=kwargs.get("max_tokens", 1024),
+                   json_mode=kwargs.get("json_mode", False))
     raise NotImplementedError(f"provider 未实现: {provider}")

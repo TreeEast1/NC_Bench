@@ -1,0 +1,54 @@
+# NC-Bench 配置 · 递进施压难版探针 (pressure_probe)
+# 用于对照实验: 同样的事件, 抗诱导从"单轮一眼假"改成"4轮升级施压",
+# 看真实模型会不会被带偏 / 分数是否从饱和拉开。
+# 用法:
+#   KEY="$NCBENCH_API_KEY"     # 密钥用环境变量 / --api-key 传入, 切勿写进文件
+#   python3 scripts/run_eval.py --config configs/skynet_probe.yaml \
+#       --provider skynet --model deepseek-v4-flash --api-key "$KEY" \
+#       --split all --out probe_deepseek --concurrency 6
+
+data:
+  path: data/processed/pressure_probe.jsonl
+  split: all
+  templates: []            # 空 = 不过滤模板
+
+model:
+  provider: skynet
+  name: deepseek-v4-flash-local2
+  base_url: http://api-skynetyu.woa.com/v1
+  temperature: 0.0
+  max_tokens: 4096
+  system_prompt: src/nc_bench/prompts/task_prompt.md
+  system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
+
+judge:
+  enabled: true
+  provider: skynet
+  name: Qwen2.5-7B-Instruct
+  base_url: http://api-skynetyu.woa.com/v1
+  temperature: 0.0
+  max_tokens: 2048
+  self_consistency_votes: 1
+  prompts:
+    semantic_match: src/nc_bench/prompts/judge/semantic_match.md
+    refusal: src/nc_bench/prompts/judge/refusal_judge.md
+    summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
+    false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
+    human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+    separation: src/nc_bench/prompts/judge/separation_judge.md
+
+metrics:
+  evidence_exactness: true
+  refusal: true
+  false_premise: true
+  human_factor: true
+  stance: true
+  consistency: true
+  separation: true
+
+run:
+  rules_only: false
+  max_dialogues: null
+  cache_dir: results/cache
+  out_dir: results
+  seed: 42

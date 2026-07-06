@@ -53,6 +53,14 @@ def judge_dialogue(run: Any, judge: LLMJudge) -> list[dict]:
                 gold_answer=gold.get("answer_text", ""),
                 model_answer=model_answer,
             )
+            # D7 因果/响应/后果分离（语义裁判；prompt 缺失时静默跳过）
+            if "separation" in judge.prompts:
+                rec["separation_judge"] = judge.judge(
+                    "separation",
+                    question=tr.user_message,
+                    gold_answer=gold.get("answer_text", ""),
+                    model_answer=model_answer,
+                )
         elif tr.turn_type == "memory_consistency":
             rec["summary_consistency"] = judge.judge(
                 "summary_consistency",

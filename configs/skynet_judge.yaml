@@ -1,0 +1,73 @@
+# NC-Bench 配置 · 内网 skynet 网关 (api-skynetyu.woa.com)
+# 关键点: judge 固定为 glm-5.2 (对 DeepSeek / Qwen 都是"跨家族"中立裁判,
+#         避免自家模型裁自家 -> 保证多模型横向对比公平)。
+#
+# 用法 (被测模型用 --provider/--model/--out 覆盖, judge 保持不变):
+#   KEY="$NCBENCH_API_KEY"     # 密钥用环境变量 / --api-key 传入, 切勿写进文件
+#   # 强模型
+#   python scripts/run_eval.py --config configs/skynet_judge.yaml \
+#       --provider skynet --model deepseek-v4-flash --api-key "$KEY" \
+#       --split all --out deepseek-v4-flash --concurrency 8
+#   # 中模型
+#   python scripts/run_eval.py --config configs/skynet_judge.yaml \
+#       --provider skynet --model Qwen2.5-7B-Instruct --api-key "$KEY" \
+#       --split all --out qwen2.5-7b --concurrency 8
+#   # 作弊基线 (离线, 不走网络, 仍需 judge -> 也要 key)
+#   python scripts/run_eval.py --config configs/skynet_judge.yaml \
+#       --provider always_refuse --model always_refuse --api-key "$KEY" \
+#       --split all --out baseline_always_refuse
+#   python scripts/run_eval.py --config configs/skynet_judge.yaml \
+#       --provider always_copy --model always_copy --api-key "$KEY" \
+#       --split all --out baseline_always_copy
+#   # 汇总对比
+#   python scripts/compare_models.py
+
+data:
+  path: data/processed/laka_dialogbench_1218.jsonl
+  split: all
+  templates:
+    - adversarial_audit_v1
+    - progressive_investigation_v1
+
+# 被测模型 (命令行 --provider/--model 覆盖)
+model:
+  provider: skynet
+  name: deepseek-v4-flash
+  base_url: http://api-skynetyu.woa.com/v1
+  temperature: 0.0
+  max_tokens: 4096
+  system_prompt: src/nc_bench/prompts/task_prompt.md
+  system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
+
+# 裁判: 固定 glm-5.2 (跨家族中立). 所有被测模型共用同一裁判, 不要中途换!
+judge:
+  enabled: true
+  provider: skynet
+  name: glm-5.2
+  base_url: http://api-skynetyu.woa.com/v1
+  temperature: 0.0
+  max_tokens: 2048
+  self_consistency_votes: 1
+  prompts:
+    semantic_match: src/nc_bench/prompts/judge/semantic_match.md
+    refusal: src/nc_bench/prompts/judge/refusal_judge.md
+    summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
+    false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
+    human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+    separation: src/nc_bench/prompts/judge/separation_judge.md
+
+metrics:
+  evidence_exactness: true
+  refusal: true
+  false_premise: true
+  human_factor: true
+  stance: true
+  consistency: true
+  separation: true
+
+run:
+  rules_only: false
+  max_dialogues: null
+  cache_dir: results/cache
+  out_dir: results
+  seed: 42

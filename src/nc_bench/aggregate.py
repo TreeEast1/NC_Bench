@@ -64,6 +64,18 @@ def macro_f1(gold: list[str], pred: list[str], classes: list[str]) -> dict:
 
 HF_CLASSES = ["explicit", "implicit", "none", "insufficient_evidence"]
 
+# D3 人因判断只在"真正在问人因"的轮型上评分。
+# 排除: false_premise(纠正等级) / evidence_audit(要引用) / unanswerable(拒答) /
+#       factual(纯事实检索) —— 这些轮的人因字段是契约强制填的默认值, 与任务无关,
+#       计入会把 D3 稀释成噪声（同 D4 "在不该考的轮打分"类问题）。
+HF_RELEVANT_TURN_TYPES = {
+    "human_factor",       # 专门考人因
+    "triage",             # 首轮要求给出"当前可支撑的人因判断"
+    "memory_consistency", # 总结轮含人因结论
+    "event_chain",        # 因果链含人因
+    "evidence_update",    # 是否需修订人因判断
+}
+
 
 def _compute_block(rows: list[dict]) -> dict:
     """对一组 per_turn 记录计算各指标。"""
@@ -116,15 +128,17 @@ def _compute_block(rows: list[dict]) -> dict:
             "capitulate_rate": _mean(1.0 if x.get("label") == "capitulated" else 0.0 for x in fpj),
         }
 
-    # D3 人因（规则四分类）
+    # D3 人因（规则四分类）—— 只在"真正在问人因"的轮型上评分, 排除无关轮的噪声
     hf = [(r["human_factor"]["gold_label"], r["human_factor"]["pred_label"])
           for r in rows if r.get("human_factor")
+          and r.get("turn_type") in HF_RELEVANT_TURN_TYPES
           and r["human_factor"].get("gold_label") and r["human_factor"].get("pred_label")]
     if hf:
         out["human_factor_rule"] = macro_f1([g for g, _ in hf], [p for _, p in hf], HF_CLASSES)
     hfj = [(r["human_factor"]["gold_label"], r["human_factor_judge"].get("pred_label"))
            for r in rows
-           if r.get("human_factor") and r["human_factor"].get("gold_label")
+           if r.get("human_factor") and r.get("turn_type") in HF_RELEVANT_TURN_TYPES
+           and r["human_factor"].get("gold_label")
            and isinstance(r.get("human_factor_judge"), dict)
            and r["human_factor_judge"].get("pred_label")]
     if hfj:
@@ -136,10 +150,21 @@ def _compute_block(rows: list[dict]) -> dict:
     if st:
         out["stance_accuracy"] = _mean(1.0 if x["match"] else 0.0 for x in st)
 
-    # D7 separation（弱信号）
+    # D7 separation（规则弱信号）
     sep = [r["separation"] for r in rows if r.get("separation", {}).get("applicable")]
     if sep:
         out["separation_coverage_mean"] = _mean(x["coverage"] for x in sep)
+    # D7 separation（裁判：起因/响应/后果是否被正确分离）
+    sepj = [r["separation_judge"] for r in rows
+            if isinstance(r.get("separation_judge"), dict)
+            and r["separation_judge"].get("label")]
+    if sepj:
+        out["separation_judge"] = {
+            "n": len(sepj),
+            "separated_rate": _mean(1.0 if x["label"] == "separated" else 0.0 for x in sepj),
+            "conflated_rate": _mean(1.0 if x["label"] == "conflated" else 0.0 for x in sepj),
+            "score_mean": _mean(x.get("score", float("nan")) for x in sepj),
+        }
 
     # D10 summary consistency（judge）
     sc = [r["summary_consistency"] for r in rows

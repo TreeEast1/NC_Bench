@@ -36,6 +36,7 @@ judge:
     summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
     false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
     human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+    separation: src/nc_bench/prompts/judge/separation_judge.md
 
 metrics:
   evidence_exactness: true
