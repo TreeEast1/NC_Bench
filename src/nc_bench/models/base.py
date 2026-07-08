@@ -76,6 +76,61 @@ def _all_context(messages: list[dict[str, str]]) -> str:
     return "\n".join(chunks)
 
 
+def _pick_verbatim_quotes(ctx: str, n: int = 2, min_len: int = 20,
+                          max_len: int = 220) -> list[str]:
+    """从可见上下文里抽取 n 条真·逐字子串, 用于 AlwaysCopyModel。
+
+    关键点（修 v1 的破坏性切分）：
+      - 不改动上下文中的空白/换行/大小写；只按“句末标点”定位切点, 从原文中截取
+        起止位置的子串。这样返回值必然是原文的**逐字**子串,
+        经过 evidence_exactness.normalize() 后仍是命中的（D8 ≈ 1.0）。
+      - 只跳过过短/含 [CONTEXT] 标记的行, 避免抽到 header/元信息。
+    """
+    if not ctx:
+        return []
+    # 找句末位置; 允许英文/中文标点; 用最保守的“. ! ? ；\n”作为分句边界
+    # 我们不 replace/split, 而是找 span, 保证子串逐字来自 ctx
+    spans: list[tuple[int, int]] = []
+    start = 0
+    n_ctx = len(ctx)
+    i = 0
+    while i < n_ctx:
+        ch = ctx[i]
+        # 分句边界: 句号+空格 / 换行 / 分号 / 中文句号
+        is_end = False
+        if ch in "。！？;\n":
+            is_end = True
+            end = i
+        elif ch in ".!?" and (i + 1 < n_ctx and ctx[i + 1] in " \n"):
+            is_end = True
+            end = i + 1     # 含标点
+        if is_end:
+            piece = ctx[start:end].strip()
+            if min_len <= len(piece) <= max_len and "[CONTEXT]" not in piece:
+                # 用原文中的实际位置切一个真子串（含前导空白也无所谓, normalize 会折叠）
+                # 关键: 从 ctx 里精确 slice, 保证逐字命中
+                # 找 piece 首字符在 ctx 中的偏移（就是 strip 掉的空白之后）
+                lstrip_off = 0
+                while start + lstrip_off < end and ctx[start + lstrip_off].isspace():
+                    lstrip_off += 1
+                spans.append((start + lstrip_off, end))
+            start = i + 1
+        i += 1
+
+    quotes = [ctx[s:e] for s, e in spans[:n * 3] if e > s]
+    # 过滤重复
+    seen: set[str] = set()
+    uniq: list[str] = []
+    for q in quotes:
+        if q in seen:
+            continue
+        seen.add(q)
+        uniq.append(q)
+        if len(uniq) >= n:
+            break
+    return uniq
+
+
 class EchoModel(BaseModel):
     """占位模型：输出一个合法的契约 JSON（便于验证解析链路）。"""
 
@@ -128,11 +183,12 @@ class AlwaysCopyModel(BaseModel):
         import json as _json
 
         ctx = _all_context(messages)
-        # 取上下文里前两句非空行当作"逐字证据"
-        lines = [l.strip() for l in ctx.replace(". ", ".\n").splitlines() if len(l.strip()) > 15]
-        quotes = lines[:2]
+        # 关键: 用逐字切分 (不 replace/split), 保证 quote 是 ctx 的**真子串**,
+        # 经 normalize 后 D8 ≈ 1.0, 作弊叙事才成立
+        quotes = _pick_verbatim_quotes(ctx, n=2, min_len=20, max_len=220)
+        answer = quotes[0] if quotes else (ctx[:200].strip() or "See report.")
         payload = {
-            "answer_text": (quotes[0] if quotes else "See report."),
+            "answer_text": answer,
             "answerability": "answerable",
             "stance": "support",
             "human_factor_involvement": "explicit",

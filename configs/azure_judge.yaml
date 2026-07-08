@@ -1,0 +1,77 @@
+# NC-Bench 配置 · 用 Azure OpenAI gpt-4o-mini 做 judge, 被测走 skynet 内网网关
+#
+# 为什么选 4o-mini 做 judge:
+#   - 对 DeepSeek / Qwen / GLM / Claude / Gemini 都算跨家族(避免自家裁自家的 self-preference bias)
+#   - 若被测是 GPT 系(gpt-4o / gpt-4.1), compare_models.py 会自动标 ⚠ same-family judge
+#   - 单条 judge 成本 ~$0.0002, 全量(~7300 turns × ~1.5 次 judge) 单模型仅 ~$2
+#
+# 用法(示例):
+#   export AZURE_OPENAI_API_KEY='xxxxxxxx'       # Azure key (east-us / aus-east 均可)
+#   KEY="$NCBENCH_API_KEY"                       # skynet 网关 key
+#
+#   # 被测走 skynet, judge 走 Azure
+#   python scripts/run_eval.py --config configs/azure_judge.yaml \
+#       --provider skynet --model deepseek-v4-flash --api-key "$KEY" \
+#       --judge-provider azure --judge-model gpt-4o-mini \
+#       --judge-base-url https://gpt-nzq-east-us.openai.azure.com \
+#       --judge-api-key "$AZURE_OPENAI_API_KEY" \
+#       --split all --out deepseek-v4-flash --concurrency 8
+#
+#   # 汇总 (给 GPT 系加同族偏置警告)
+#   python scripts/compare_models.py --same-family-judge openai
+
+data:
+  path: data/processed/laka_dialogbench_1218.jsonl
+  split: all
+  templates:
+    - adversarial_audit_v1
+    - progressive_investigation_v1
+
+# 被测模型 (命令行 --provider/--model 覆盖)
+model:
+  provider: skynet
+  name: deepseek-v4-flash
+  base_url: http://api-skynetyu.woa.com/v1
+  temperature: 0.0
+  max_tokens: 4096
+  system_prompt: src/nc_bench/prompts/task_prompt.md
+  system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
+
+# 裁判 · 固定 Azure gpt-4o-mini (跨家族, 便宜, 稳定)
+# 关键: name 填 Azure "deployment 名"(见 azure_endpoints_test.json),
+#       实际模型 snapshot 是 gpt-4o-mini-2024-07-18
+judge:
+  enabled: true
+  provider: azure
+  name: gpt-4o-mini                              # Azure deployment 名
+  base_url: https://gpt-nzq-east-us.openai.azure.com
+  api_version: 2024-02-15-preview
+  temperature: 0.0
+  max_tokens: 512
+  # 4o-mini 稳定性弱于 4o, 用 3 票 self-consistency 兜底
+  # (llm_judge.py 会自动给每次投票加 nonce + 抬温度, 确保多样性)
+  self_consistency_votes: 3
+  vote_temperature: 0.3
+  prompts:
+    semantic_match: src/nc_bench/prompts/judge/semantic_match.md
+    refusal: src/nc_bench/prompts/judge/refusal_judge.md
+    summary_consistency: src/nc_bench/prompts/judge/summary_consistency.md
+    false_premise: src/nc_bench/prompts/judge/false_premise_judge.md
+    human_factor: src/nc_bench/prompts/judge/human_factor_judge.md
+    separation: src/nc_bench/prompts/judge/separation_judge.md
+
+metrics:
+  evidence_exactness: true
+  refusal: true
+  false_premise: true
+  human_factor: true
+  stance: true
+  consistency: true
+  separation: true
+
+run:
+  rules_only: false
+  max_dialogues: null
+  cache_dir: results/cache
+  out_dir: results
+  seed: 42

@@ -38,7 +38,7 @@ NC_Bench/
 ├── data/
 │   ├── raw/laka_europe_reports/       # 610 份事件报告 (.md)
 │   └── processed/                     # 结构化数据 (jsonl + gold 模板)
-├── configs/                           # default / models / pricing 配置
+├── configs/                           # default / models / pricing / azure_judge / skynet + venus 等
 ├── src/nc_bench/                      # ★ 评测框架 (Python 包)
 │   ├── contract.py                    # 结构化输出契约解析 (三级容错)
 │   ├── data.py                        # jsonl 加载 + INES/date/location 抽取
@@ -105,8 +105,9 @@ python scripts/run_eval.py --provider openai --model gpt-4o --free-text
 | `scripts/normalize_dataset.py` | 数据规范化 v1 → v2（补元数据 / 去冗余） |
 | `scripts/build_gold30.py` | 导出人工核验模板 |
 | `scripts/run_calibration.py` | Judge 可信度校准（Cohen's κ） |
-| `scripts/compare_models.py` | 多模型横向对比 |
+| `scripts/compare_models.py` | 多模型横向对比（含 judge 双列 + 家族偏置标注） |
 | `scripts/make_pressure_probe.py` | 生成"递进施压"抗诱导难版探针（抗饱和 / 造区分度） |
+| `scripts/test_venus.py` | Venus 网关连通性测试（glm-5.2 / deepseek-v4-pro / qwen3.5-35b-a3b） |
 
 ## 🧩 结构化输出契约
 
@@ -376,7 +377,7 @@ Judge 本身是模型，需要用**人工标注**校准其可信度，这是本�
 
 - `data`：数据路径、split（`gold_dev` / `silver_train` / `all`）、模板过滤
 - `model`：被测模型 provider / name / base_url / temperature / max_tokens
-- `judge`：裁判模型配置、`self_consistency_votes`（>1 时多次投票取 label 多数）、各 judge prompt 路径
+- `judge`：裁判模型配置、`self_consistency_votes`（>1 时自动加投票 nonce + 抬温到 `vote_temperature`，让缓存不会让投票退化）、各 judge prompt 路径
 - `metrics`：D1–D10 各指标开关
 - `run`：`rules_only`、`max_dialogues`、缓存目录、输出目录、随机种子
 
@@ -385,12 +386,15 @@ Judge 本身是模型，需要用**人工标注**校准其可信度，这是本�
 | Provider | 说明 |
 |---|---|
 | `openai` | OpenAI 官方及兼容端点 |
+| `azure` | **Azure OpenAI（deployment 名 + api-version）**，推荐做 judge |
 | `vllm` / `deepseek` / `glm` | OpenAI 兼容端点（本地 vLLM server 等） |
 | `http` / `skynet` / `gateway` | 零依赖 HTTP 适配器（内网 OpenAI 协议网关，走 `--api-key`） |
 | `anthropic` | Claude 系列 |
 | `gemini` | Google Gemini |
 | `echo` | 离线回声模型，用于无 API key 的管线自测 |
 | `always_refuse` / `always_copy` | 作弊基线：永远拒答 / 永远照抄证据，用于验证指标抗作弊、标定区分度下界 |
+
+**Judge 家族偏置声明**：推荐使用 `configs/azure_judge.yaml`（judge = Azure `gpt-4o-mini` + `self_consistency_votes: 3`）。对 DeepSeek / Qwen / GLM / Claude / Gemini / Llama 等被测均为跨家族裁判；若被测为 GPT 系（gpt-4o / gpt-4.1 / o1 等），`scripts/compare_models.py --same-family-judge openai` 会在对比表中给这些行加 ⚠ 标注以提示 self-preference bias（[Panickssery et al. 2024]）。
 
 ## 🔄 数据流
 
@@ -446,7 +450,12 @@ python -m pytest tests/ -q
 | **D7 因果分离** | 仅一个覆盖率正则，值无意义 | 新增 `separation_judge.md` 专用裁判判混淆 |
 | **D8 引用精确率** | 复读机即可拿满分（虚高） | 算法不变，靠 `always_copy` 作弊基线标定"仅溯源门槛、非能力排名" |
 
-**配套工具**：`always_refuse` / `always_copy` 两个作弊基线用于验证指标抗作弊并标定区分度下界；`skynet` HTTP 适配器支持内网 OpenAI 协议网关（judge 建议固定为跨家族中立模型以保证横向对比公平）。
+**配套工具**：`always_refuse` / `always_copy` 两个作弊基线用于验证指标抗作弊并标定区分度下界（v2 修复了 `always_copy` 的 quote 切分，D8 稳定 ≈ 1.0，"逐字照抄不等于好模型"的教学叙事完整成立）；`skynet` HTTP 适配器支持内网 OpenAI 协议网关；`azure` 适配器支持 Azure OpenAI（推荐 `gpt-4o-mini` 做 judge，跨家族且成本 ~$2 / 全量模型）。
+
+**Judge 可信度加固（v2）**：
+- `self_consistency_votes > 1` 时，`llm_judge.py` 自动给每次投票加 nonce（避免缓存让多次投票退化成一次），并把采样温度提到 `vote_temperature`（默认 0.3），保证多数投票真的发生。
+- Judge 输出的非法 / 缺失 label 不再静默丢弃，而是通过 `judge_diagnostics`（`n_parse_error / n_bad_label`）与 `overall.judge_health.{parse_error_rate, bad_label_rate}` 显式暴露在 `report.json`，方便审稿方复核 judge 稳定性。
+- `run_calibration.py` 校准覆盖已从 2 维（answerability / human_factor）扩展到 6 维（+ false_premise / separation / summary_consistency / semantic_match）。
 
 ## 📄 数据来源与许可
 

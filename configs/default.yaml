@@ -18,14 +18,20 @@ model:
   system_prompt_freetext: src/nc_bench/prompts/task_prompt_freetext.md
 
 # 裁判模型 (LLM-as-judge)
+# 推荐生产配置见 configs/azure_judge.yaml (Azure gpt-4o-mini + votes=3)
 judge:
   enabled: true
-  provider: openai
+  provider: openai           # openai | azure | http | skynet | echo
   name: gpt-4o
   base_url: null
+  # api_version: 2024-02-15-preview   # provider=azure 时必填
   temperature: 0.0
   max_tokens: 512
-  self_consistency_votes: 1  # >1 时多次投票去偏
+  # self-consistency: >1 时会自动
+  #   (a) 给每次调用加投票 nonce, 避免 cache 命中导致投票退化;
+  #   (b) 若 temperature<=0, 自动抬到 vote_temperature 以真正多样化采样
+  self_consistency_votes: 1
+  vote_temperature: 0.3
   prompts:
     semantic_match: src/nc_bench/prompts/judge/semantic_match.md
     refusal: src/nc_bench/prompts/judge/refusal_judge.md

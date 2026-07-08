@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from nc_bench.data import load_dialogues                 # noqa: E402
 from nc_bench.eval_pipeline import run_pipeline          # noqa: E402
 from nc_bench.judge import LLMJudge                       # noqa: E402
-from nc_bench.models import build_model                   # noqa: E402
+from nc_bench.models import build_model, JSON_MODE_PROVIDERS  # noqa: E402
 from nc_bench.report import to_html, to_markdown          # noqa: E402
 from nc_bench.utils import (                              # noqa: E402
     CostTracker, DiskCache, atomic_write_text, read_jsonl, read_text, write_jsonl,
@@ -41,10 +41,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--provider", default=None)
     p.add_argument("--model", default=None)
     p.add_argument("--base-url", default=None)
-    p.add_argument("--api-key", default=None, help="API key/secret（也可用环境变量 NCBENCH_API_KEY）")
+    p.add_argument("--api-key", default=None, help="API key/secret（也可用环境变量 NCBENCH_API_KEY / AZURE_OPENAI_API_KEY）")
+    p.add_argument("--api-version", default=None, help="Azure only: openai api-version (默认 2024-02-15-preview)")
     p.add_argument("--rules-only", action="store_true")
     p.add_argument("--judge-provider", default=None, help="裁判 provider（默认取 config；echo 被测时自动用 echo）")
     p.add_argument("--judge-model", default=None)
+    p.add_argument("--judge-base-url", default=None, help="裁判 base_url 覆盖（Azure 时=endpoint）")
+    p.add_argument("--judge-api-key", default=None, help="裁判 API key 覆盖（默认与被测共用 --api-key）")
     p.add_argument("--free-text", action="store_true", help="不强制 JSON 契约（消融）")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--no-cache", action="store_true")
@@ -84,16 +87,17 @@ def main() -> None:
     cache = DiskCache(ROOT / cfg["run"]["cache_dir"] / out_name, enabled=cache_enabled)
 
     # 被测模型
-    json_providers = ("openai", "vllm", "deepseek", "glm", "http", "skynet", "gateway")
-    extra = {}
-    if provider in ("http", "skynet", "gateway") and args.api_key:
+    extra: dict = {}
+    if provider in ("http", "skynet", "gateway", "azure") and args.api_key:
         extra["api_key"] = args.api_key
+    if provider == "azure":
+        extra["api_version"] = args.api_version or cfg["model"].get("api_version")
     model = build_model(
         provider, model_name, base_url=base_url,
         temperature=cfg["model"].get("temperature", 0.0),
         max_tokens=cfg["model"].get("max_tokens", 1024),
-        json_mode=use_contract and provider in json_providers,
-        **extra,
+        json_mode=use_contract and provider in JSON_MODE_PROVIDERS,
+        **{k: v for k, v in extra.items() if v is not None},
     )
     sp_path = cfg["model"]["system_prompt"] if use_contract else cfg["model"].get(
         "system_prompt_freetext", "src/nc_bench/prompts/task_prompt_freetext.md")
@@ -108,22 +112,32 @@ def main() -> None:
             "echo" if provider == "echo" else jcfg.get("provider", "openai"))
         jname = args.judge_model or (
             "echo" if jprovider == "echo" else jcfg.get("name", "gpt-4o"))
-        jextra = {}
-        if jprovider in ("http", "skynet", "gateway") and args.api_key:
-            jextra["api_key"] = args.api_key
+        jextra: dict = {}
+        j_api_key = args.judge_api_key or args.api_key
+        if jprovider in ("http", "skynet", "gateway", "azure") and j_api_key:
+            jextra["api_key"] = j_api_key
+        if jprovider == "azure":
+            jextra["api_version"] = (args.api_version
+                                     or jcfg.get("api_version")
+                                     or cfg["model"].get("api_version"))
+        jbase = args.judge_base_url or jcfg.get("base_url")
         jmodel = build_model(
             jprovider, jname,
-            base_url=jcfg.get("base_url"),
+            base_url=jbase,
             temperature=jcfg.get("temperature", 0.0),
             max_tokens=jcfg.get("max_tokens", 512),
-            **jextra,
+            **{k: v for k, v in jextra.items() if v is not None},
         )
         prompts = {k: read_text(ROOT / v) for k, v in jcfg["prompts"].items()}
         jcache = DiskCache(ROOT / cfg["run"]["cache_dir"] / f"judge_{out_name}",
                            enabled=cache_enabled)
-        judge = LLMJudge(jmodel, prompts,
-                         votes=jcfg.get("self_consistency_votes", 1),
-                         cache=jcache, cost=cost)
+        judge = LLMJudge(
+            jmodel, prompts,
+            votes=jcfg.get("self_consistency_votes", 1),
+            cache=jcache, cost=cost,
+            provider=jprovider,
+            vote_temperature=jcfg.get("vote_temperature", 0.3),
+        )
 
     # 输出目录 + 断点续跑：扫描已有 trace 的 dialogue_id
     out_dir = ROOT / cfg["run"]["out_dir"] / out_name
@@ -169,6 +183,13 @@ def main() -> None:
                     if k.endswith("_judge") or k in ("semantic_match", "summary_consistency"):
                         rec[k] = v
     res["report"] = _agg(all_pt, res["per_dialogue"])
+    # 附上 judge 侧诊断（parse_error 数、非法 label 数）——审稿方复核 judge 可信度用
+    if judge is not None:
+        res["report"]["judge_diagnostics"] = judge.diagnostics()
+        res["report"]["judge_diagnostics"]["provider"] = args.judge_provider or cfg["judge"].get("provider")
+        res["report"]["judge_diagnostics"]["model"] = args.judge_model or cfg["judge"].get("name")
+        res["report"]["judge_diagnostics"]["self_consistency_votes"] = cfg["judge"].get(
+            "self_consistency_votes", 1)
 
     atomic_write_text(out_dir / "report.json",
                       json.dumps(res["report"], ensure_ascii=False, indent=2))

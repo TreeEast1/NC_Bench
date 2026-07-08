@@ -144,11 +144,15 @@ def _compute_block(rows: list[dict]) -> dict:
     if hfj:
         out["human_factor_judge"] = macro_f1([g for g, _ in hfj], [p for _, p in hfj], HF_CLASSES)
 
-    # stance accuracy
+    # stance accuracy（等价类版，support≡maintain；严格版单独露出供诊断）
     st = [r["stance"] for r in rows if r.get("stance")
           and r["stance"].get("gold_stance") and r["stance"].get("pred_stance")]
     if st:
-        out["stance_accuracy"] = _mean(1.0 if x["match"] else 0.0 for x in st)
+        equiv = _mean(1.0 if x["match"] else 0.0 for x in st)
+        out["stance_match_rate"] = equiv                 # 主指标（equiv class）
+        out["stance_accuracy"] = equiv                   # 向后兼容旧字段名
+        out["stance_exact_match_rate"] = _mean(
+            1.0 if x.get("exact_match") else 0.0 for x in st)
 
     # D7 separation（规则弱信号）
     sep = [r["separation"] for r in rows if r.get("separation", {}).get("applicable")]
@@ -175,6 +179,39 @@ def _compute_block(rows: list[dict]) -> dict:
             "n": len(sc),
             "consistent_rate": _mean(1.0 if x["label"] == "consistent" else 0.0 for x in sc),
             "contradiction_rate": _mean(1.0 if x["label"] == "contradiction" else 0.0 for x in sc),
+        }
+
+    # 通用 semantic_match（judge）：event_chain / 普通 answerable 轮的语义等价打分
+    sm = [r["semantic_match"] for r in rows
+          if isinstance(r.get("semantic_match"), dict)
+          and r["semantic_match"].get("label")]
+    if sm:
+        out["semantic_match"] = {
+            "n": len(sm),
+            "equivalent_rate": _mean(1.0 if x["label"] == "equivalent" else 0.0 for x in sm),
+            "wrong_rate": _mean(1.0 if x["label"] == "wrong" else 0.0 for x in sm),
+            "score_mean": _mean(x.get("score", float("nan")) for x in sm),
+        }
+
+    # judge 侧健康度: 有多少 judge 记录 parse_error / 缺 label / 非法 label
+    judge_flags = ["refusal_judge", "false_premise_judge", "human_factor_judge",
+                   "separation_judge", "summary_consistency", "semantic_match"]
+    n_j_calls = n_j_parse_err = n_j_bad_label = 0
+    for r in rows:
+        for k in judge_flags:
+            v = r.get(k)
+            if not isinstance(v, dict):
+                continue
+            n_j_calls += 1
+            if v.get("_parse_error"):
+                n_j_parse_err += 1
+            if v.get("_bad_label") or v.get("_missing_label"):
+                n_j_bad_label += 1
+    if n_j_calls:
+        out["judge_health"] = {
+            "n_judge_records": n_j_calls,
+            "parse_error_rate": n_j_parse_err / n_j_calls,
+            "bad_label_rate": n_j_bad_label / n_j_calls,
         }
 
     return out

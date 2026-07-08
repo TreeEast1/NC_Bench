@@ -2,9 +2,12 @@
 
 provider:
   openai / vllm / deepseek / glm  -> OpenAIModel（兼容端点用 base_url 区分）
+  azure                            -> AzureOpenAIModel（Azure OpenAI, deployment 名）
   anthropic                       -> AnthropicModel
   gemini                          -> GeminiModel
+  http / skynet / gateway         -> HTTPModel（内网 OpenAI 协议网关）
   echo                            -> EchoModel（离线占位）
+  always_refuse / always_copy     -> 作弊基线
 """
 from __future__ import annotations
 
@@ -23,6 +26,12 @@ __all__ = [
     "AlwaysRefuseModel", "AlwaysCopyModel", "build_model",
 ]
 
+# 仅这些 provider 支持 response_format={"type":"json_object"}（被测端强制契约用）
+JSON_MODE_PROVIDERS = (
+    "openai", "vllm", "deepseek", "glm", "compatible",
+    "http", "skynet", "gateway", "azure",
+)
+
 
 def build_model(provider: str, name: str, **kwargs: Any) -> BaseModel:
     provider = (provider or "").lower()
@@ -30,6 +39,10 @@ def build_model(provider: str, name: str, **kwargs: Any) -> BaseModel:
         # 零依赖 urllib 适配器（内网 OpenAI 协议网关），无需 openai 包
         from .http_model import HTTPModel
         return HTTPModel(name, **kwargs)
+    if provider == "azure":
+        # Azure OpenAI: URL / 鉴权头 / deployment 语义都不同, 单独适配
+        from .azure_openai_model import AzureOpenAIModel
+        return AzureOpenAIModel(name, **kwargs)
     if provider in ("openai", "vllm", "deepseek", "glm", "compatible"):
         from .openai_model import OpenAIModel
         return OpenAIModel(name, **kwargs)

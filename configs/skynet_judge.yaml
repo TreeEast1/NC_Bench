@@ -2,6 +2,10 @@
 # 关键点: judge 固定为 glm-5.2 (对 DeepSeek / Qwen 都是"跨家族"中立裁判,
 #         避免自家模型裁自家 -> 保证多模型横向对比公平)。
 #
+# ⚠ 更推荐配置: configs/azure_judge.yaml
+#   judge=Azure gpt-4o-mini (跨家族 + 便宜 + 稳定 + 生态成熟)。
+#   本文件保留作为 skynet-only 场景 (无 Azure 出口时) 的 fallback。
+#
 # 用法 (被测模型用 --provider/--model/--out 覆盖, judge 保持不变):
 #   KEY="$NCBENCH_API_KEY"     # 密钥用环境变量 / --api-key 传入, 切勿写进文件
 #   # 强模型

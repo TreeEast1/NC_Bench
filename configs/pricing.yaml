@@ -1,21 +1,108 @@
-# 模型单价 (USD / 1M tokens)，用于成本统计。按需更新为最新价。
-# 缺失的模型按 0 计（如本地开源）。
+# 模型单价 (USD / 1M tokens), 用于 cost.json 统计。缺失的模型按 0 计。
+# 官方公开价参考; 内网 skynet / vLLM 部署用等价定价近似(用于"成本-性能"图)。
+# 更新日期: 2026-07
 
+# ===== OpenAI (含 Azure 上同名 deployment) =====
 gpt-4o:
+  input: 2.5
+  output: 10.0
+gpt-4o-2024-11-20:
   input: 2.5
   output: 10.0
 gpt-4o-mini:
   input: 0.15
-  output: 0.6
+  output: 0.60
+gpt-4o-mini-2024-07-18:
+  input: 0.15
+  output: 0.60
+gpt-4:
+  input: 30.0
+  output: 60.0
+gpt-4.1:
+  input: 2.0
+  output: 8.0
+gpt-4.1-mini:
+  input: 0.4
+  output: 1.6
+gpt-35-turbo:
+  input: 0.5
+  output: 1.5
+
+# ===== Anthropic =====
 claude-3-5-sonnet-20241022:
   input: 3.0
   output: 15.0
+claude-3-5-haiku-20241022:
+  input: 0.8
+  output: 4.0
+claude-3-opus-20240229:
+  input: 15.0
+  output: 75.0
+
+# ===== Google =====
 gemini-1.5-pro:
   input: 1.25
   output: 5.0
+gemini-1.5-flash:
+  input: 0.075
+  output: 0.30
+
+# ===== DeepSeek 官方 =====
 deepseek-chat:
   input: 0.27
-  output: 1.1
+  output: 1.10
 deepseek-reasoner:
   input: 0.55
   output: 2.19
+# skynet 网关等价价(近似, 论文里注明"internal deployment, priced as equivalent")
+deepseek-v4-pro:
+  input: 0.55
+  output: 2.19
+deepseek-v4-flash:
+  input: 0.27
+  output: 1.10
+deepseek-v4-flash-local2:
+  input: 0.27
+  output: 1.10
+
+# ===== 智谱 GLM (skynet 网关裁判候选) =====
+glm-5.2:
+  input: 0.6
+  output: 2.4
+glm-4-plus:
+  input: 0.6
+  output: 2.4
+
+# ===== 阿里 Qwen (skynet / vLLM / Venus) =====
+Qwen2.5-72B-Instruct:
+  input: 0.9
+  output: 2.7
+# Venus 网关上的 Qwen3.5 MoE (35B总参/A3B激活), 定价近似 Qwen2.5-72B
+qwen3.5-35b-a3b:
+  input: 0.9
+  output: 2.7
+Qwen2.5-7B-Instruct:
+  input: 0.10
+  output: 0.30
+Qwen2.5-1.5B-Instruct:
+  input: 0.05
+  output: 0.10
+
+# ===== Meta Llama =====
+Meta-Llama-3.1-70B-Instruct:
+  input: 0.88
+  output: 0.88
+Meta-Llama-3.1-8B-Instruct:
+  input: 0.18
+  output: 0.18
+
+# 作弊基线不产生 API 调用, 定 0 让 cost.json 明确表达"离线"
+echo:
+  input: 0.0
+  output: 0.0
+always_refuse:
+  input: 0.0
+  output: 0.0
+always_copy:
+  input: 0.0
+  output: 0.0
