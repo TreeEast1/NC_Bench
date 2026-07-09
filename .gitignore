@@ -18,6 +18,26 @@ env/
 # ---- 评测输出 (体积大, 可复现, 不入库) ----
 results/*
 !results/.gitkeep
+# 允许入库: 顶层汇总(小体积, 供 GitHub 直接查看)
+!results/comparison.*
+!results/full_metrics.*
+# 允许入库: 每模型的报告(不含 trace/per_turn/judge_records 等大文件)
+!results/*/
+results/*/*
+!results/*/report.json
+!results/*/report.md
+!results/*/report.html
+!results/*/cost.json
+# 排除 cache 目录/临时文件/smoke/probe/qcloud(旧的实验残留)
+results/cache/
+results/_smoke_*/
+results/*-smoke/
+results/*-qcloud/
+results/probe_*/
+results/*/missing_dialogues.json
+
+# ---- Azure/Venus 密钥文件, 绝对不入库 ----
+azure_endpoints_test.json
 
 # ---- 缓存 / 临时 ----
 .pytest_cache/

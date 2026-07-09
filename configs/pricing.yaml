@@ -96,6 +96,16 @@ Meta-Llama-3.1-8B-Instruct:
   input: 0.18
   output: 0.18
 
+# ===== MiniMax (Venus) =====
+minimax-m2.7:
+  input: 0.7
+  output: 2.8
+
+# ===== 腾讯混元 (Venus) =====
+hy3:
+  input: 0.5
+  output: 2.0
+
 # 作弊基线不产生 API 调用, 定 0 让 cost.json 明确表达"离线"
 echo:
   input: 0.0

@@ -1,0 +1,19 @@
+{
+  "per_model": {
+    "gpt-4o-mini": {
+      "api_calls": 3080,
+      "cache_hits": 499,
+      "input_tokens": 1218826,
+      "output_tokens": 100968,
+      "cost_usd": 0.2434
+    },
+    "minimax-m2.7": {
+      "api_calls": 559,
+      "cache_hits": 197,
+      "input_tokens": 896374,
+      "output_tokens": 211283,
+      "cost_usd": 1.2191
+    }
+  },
+  "total_usd": 1.4625
+}

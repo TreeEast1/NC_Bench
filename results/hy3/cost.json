@@ -1,0 +1,19 @@
+{
+  "per_model": {
+    "gpt-4o-mini": {
+      "api_calls": 2860,
+      "cache_hits": 479,
+      "input_tokens": 1114460,
+      "output_tokens": 93167,
+      "cost_usd": 0.2231
+    },
+    "hy3": {
+      "api_calls": 642,
+      "cache_hits": 60,
+      "input_tokens": 996550,
+      "output_tokens": 107208,
+      "cost_usd": 0.7127
+    }
+  },
+  "total_usd": 0.9358
+}
