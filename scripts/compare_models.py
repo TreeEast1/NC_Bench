@@ -46,9 +46,22 @@ def _family_of(name: str) -> str:
     return "unknown"
 
 
-def collect(results_dir: Path, judge_family: str | None) -> list[dict]:
+def collect(results_dir: Path, judge_family: str | None,
+            include_experimental: bool = False) -> list[dict]:
+    """扫描 results/*/report.json 汇总为对比行.
+
+    默认过滤 smoke/probe/qcloud 等实验残留目录; --all 可保留.
+    """
     rows = []
+    EXP_PREFIXES = ("_smoke", "probe_")
+    EXP_SUFFIXES = ("-smoke", "-qcloud")
     for rj in sorted(results_dir.glob("*/report.json")):
+        model_name = rj.parent.name
+        if not include_experimental:
+            if any(model_name.startswith(p) for p in EXP_PREFIXES):
+                continue
+            if any(model_name.endswith(s) for s in EXP_SUFFIXES):
+                continue
         rep = json.loads(rj.read_text(encoding="utf-8"))
         ov = rep.get("overall", {})
         con = rep.get("consistency", {}) or {}
@@ -173,8 +186,11 @@ def main() -> None:
     p.add_argument("--same-family-judge", default=None,
                    help="judge 家族: openai/anthropic/google/deepseek/alibaba/meta/zhipu; "
                         "该家族的被测模型会被标注 ⚠ same-family-judge")
+    p.add_argument("--all", action="store_true",
+                   help="包含实验残留 (smoke/probe/qcloud). 默认只列正式模型.")
     args = p.parse_args()
-    rows = collect(ROOT / args.results_dir, args.same_family_judge)
+    rows = collect(ROOT / args.results_dir, args.same_family_judge,
+                   include_experimental=args.all)
     out = ROOT / args.out
     out.write_text(to_html(rows, args.same_family_judge), encoding="utf-8")
     (out.parent / "comparison.json").write_text(
