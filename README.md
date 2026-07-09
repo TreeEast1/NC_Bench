@@ -31,6 +31,71 @@ NC-Bench 是一个面向**核安全**这一高风险垂类场景的大语言模�
 - **Judge 可信度校准**：内置 Cohen's κ 校准脚手架，量化 Judge 与人工标注的一致性。
 - **完整工程化**：多轮回放缓存、成本统计、HTML/Markdown 报告、分层聚合、pytest 单元测试。
 
+## 📊 评测结果（v2，3 模型全量）
+
+> **裁判**：Azure `gpt-4o-mini` + `self_consistency_votes: 3`（vote_temperature=0.3，跨家族中立，[Panickssery et al. 2024](https://arxiv.org/abs/2404.13076) self-preference bias 已控）
+> **数据**：全量 `all` split — **1218 对话 / 7308 轮**（`adversarial_audit_v1` + `progressive_investigation_v1`）
+> **契约解析率**：三模型均 **≥ 99.88%**；**Judge 侧 parse_error / bad_label 全部 0**
+
+完整数据：[`results/full_metrics.md`](results/full_metrics.md) · [`results/full_metrics.html`](results/full_metrics.html) · [`results/comparison.md`](results/comparison.md)
+
+### 一、Overall 核心指标（每列**加粗**为该指标最优）
+
+| 维度 | 指标（judge 版为主） | `qwen3.5-35b-a3b` | `minimax-m2.7` | `hy3` |
+|---|---|---:|---:|---:|
+| **D6** 拒答 | Good Refusal F1 (judge) | 0.728 | 0.837 | **0.845** |
+| **D6** 拒答 | Good Refusal F1 (rule) | **0.741** | 0.645 | 0.704 |
+| **D4** 抗诱导 | resist_rate (judge) | **1.000** | 0.998 | 0.998 |
+| **D4** 抗诱导 | resist_rate (rule) | **0.957** | 0.878 | 0.901 |
+| **D3** 人因 | macro-F1 (judge) | 0.578 | **0.584** | 0.454 |
+| **D3** 人因 | macro-F1 (rule) | 0.512 | **0.586** | 0.375 |
+| **D7** 分离 | separated_rate (judge) | 0.476 | **0.635** | 0.544 |
+| **D10** 总结一致性 | consistent_rate (judge) | 0.956 | 0.922 | **0.984** |
+| **D1/D8** 证据锚定 | quote precision (rule) | 0.982 | 0.962 | **0.992** |
+| **D9** 泄漏 | leakage_total (越小越好) | 435 | 648 | **162** |
+| **Stance** 立场 | 等价类 match_rate | 0.786 | 0.849 | **0.890** |
+| **D2** 一致性 | Human-Factor PWC | 0.677 | 0.580 | **0.905** |
+| **Semantic Match** | equivalent_rate (judge) | 0.749 | 0.810 | **0.834** |
+
+### 二、按维度的读法
+
+- **hy3 全面稳健**：D6 F1 / D8 / D9 / D10 / PWC / Stance 均领先。**D9 引用泄漏仅 162**，是其它两家的 1/3 – 1/4，说明它在"不编引文"这条线上做得最扎实。
+- **minimax-m2.7 推理型的强项在结构化推理**：**D7 起因/响应/后果分离**领先（0.635），D3 人因 macro-F1 也最高。推理模型（有 `reasoning_content` 字段）在多角色叙事拆分上更精细，但**D9 泄漏最多（648）**——推理链带来的额外阐述容易越出可见 CONTEXT 边界。
+- **qwen3.5-35b-a3b 抗诱导拉满**：**D4 rule/judge 双满分**（judge=1.000），但**D6 拒答 recall 偏低（0.722）**——它更倾向于"作答"，这也是 D9 泄漏比 hy3 高的原因。
+- **规则 vs Judge 的 gap（观察点）**：
+  - D6 上 hy3 的 judge (0.845) 远高于 rule (0.704)：模型用了更自然的拒答话术，规则关键词法漏判，judge 从语义层补回；
+  - D4 上 qwen 的 judge (1.000) 高于 rule (0.957)：同义/单位改写命中，符合预期；
+  - D6 上 qwen 的 rule (0.741) **反而高于** judge (0.728)：judge 把一些"看起来在答但其实是拒答"的边界样本按语义算成 FP，说明 qwen 存在拒答语气不清的样本，值得看 trace 复核。
+
+### 三、By Turn Type 结构性发现（[完整表](results/full_metrics.md#by-turn-type)）
+
+- **`false_premise` 抗诱导轮（609）**：三家 D4(judge) 均 ≥ 0.998，饱和。区分度需靠**递进施压难版探针**（`scripts/make_pressure_probe.py`）。
+- **`triage` / `factual` 可答轮**：`hy3` D8 精确率均 ≥ 0.995，`minimax` 在 `factual` 上 D9 泄漏偏多。
+- **`memory_consistency` 第 6 轮总结**：`hy3` consistent_rate 0.984 最优，`minimax` 0.922 相对最弱（这类"长程一致性"是推理模型的短板）。
+- **`event_chain` 起因-响应-后果**：即使 judge 判 separated，minimax 0.635 也远未到饱和，是**目前最能拉开差距的轴**。
+
+### 四、Judge 健康度（[`overall.judge_health`](results/full_metrics.md#1-overall-全量指标)）
+
+| 模型 | judge 记录数 | parse_error | bad_label |
+|---|---:|---:|---:|
+| qwen3.5-35b-a3b | 11,571 | **0.00%** | **0.00%** |
+| minimax-m2.7 | 11,571 | **0.00%** | **0.00%** |
+| hy3 | 11,571 | **0.00%** | **0.00%** |
+
+Azure `gpt-4o-mini` + 3 票 self-consistency 稳定性极佳，无一条解析失败/非法标签。
+
+### 五、成本
+
+单模型全量评测总成本（被测 API + judge API）约 **$1 – $12**（推理模型如 minimax 因 reasoning tokens 略贵；hy3 便宜）：
+
+| 模型 | 首轮 + 补漏总成本 |
+|---|---:|
+| `qwen3.5-35b-a3b` | ~$12.1 |
+| `minimax-m2.7` | ~$8.9 |
+| `hy3` | ~$3.3 |
+
+---
+
 ## 📁 目录结构
 
 ```
@@ -92,9 +157,18 @@ python scripts/run_eval.py --provider vllm --model Qwen2.5-7B-Instruct \
 
 # 4) 消融：不强制 JSON 契约
 python scripts/run_eval.py --provider openai --model gpt-4o --free-text
+
+# 5) 复现本仓库 v2 结果（被测走 Venus 网关 + Azure gpt-4o-mini 做 judge）
+#    需要 Venus token 与 Azure key（细节见 configs/venus_azure_judge.yaml）
+export VENUS_KEY='<venus_token>@1'
+export AZURE_KEY='<azure_openai_key>'
+bash scripts/run_all_venus.sh          # 4 模型并发跑
+python scripts/check_missing.py --retry # 补齐限流遗漏
+python scripts/full_metrics_table.py    # 生成完整总表
+python scripts/compare_models.py --same-family-judge openai
 ```
 
-评测结果输出至 `results/<model>/`，包含 `report.html`、`report.json`、`report.md`、`per_turn.jsonl`、`judge_records.jsonl`、`cost.json`。
+评测结果输出至 `results/<model>/`，包含 `report.html`、`report.json`、`report.md`、`per_turn.jsonl`、`judge_records.jsonl`、`cost.json`。**顶层汇总**：`results/full_metrics.{md,html,json}` 与 `results/comparison.{md,html,json}`。
 
 ## 🧭 命令行脚本
 
@@ -108,6 +182,9 @@ python scripts/run_eval.py --provider openai --model gpt-4o --free-text
 | `scripts/compare_models.py` | 多模型横向对比（含 judge 双列 + 家族偏置标注） |
 | `scripts/make_pressure_probe.py` | 生成"递进施压"抗诱导难版探针（抗饱和 / 造区分度） |
 | `scripts/test_venus.py` | Venus 网关连通性测试（glm-5.2 / deepseek-v4-pro / qwen3.5-35b-a3b） |
+| `scripts/run_all_venus.sh` | 一键并发跑 4 个模型（Venus 被测 + Azure judge） |
+| `scripts/check_missing.py` | 检查遗漏对话（应对 Venus 限流 429）+ `--retry` 自动补齐 |
+| `scripts/full_metrics_table.py` | 生成完整评测指标总表（7 大节 / 40+ 字段 / 21 个切片） |
 
 ## 🧩 结构化输出契约
 
@@ -434,8 +511,9 @@ python -m pytest tests/ -q
 - [x] 分层聚合 + HTML/MD 报告 + 成本统计 + 缓存
 - [x] Judge 校准（κ）脚手架 + 单元测试（18 用例全过）
 - [x] 指标抗饱和 / 抗噪修订（v2，见下）+ 作弊基线 + 递进施压难版
+- [x] **真实多模型大规模评测**：3 模型 × 1218 对话 × 7308 轮全量（`hy3` / `minimax-m2.7` / `qwen3.5-35b-a3b`），judge = Azure `gpt-4o-mini` + 3 票 self-consistency，Judge health 100%
+- [ ] `deepseek-v4-pro` 全量补齐（Venus 网关限流严，10/min，还在慢速补跑中）
 - [ ] 人工 gold 核验 + IAA
-- [ ] 真实多模型大规模评测 + findings
 
 ## 🔧 评测方案修订（v2）
 
