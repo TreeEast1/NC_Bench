@@ -1,0 +1,19 @@
+{
+  "per_model": {
+    "deepseek-v4-pro": {
+      "api_calls": 35,
+      "cache_hits": 55,
+      "input_tokens": 61466,
+      "output_tokens": 4989,
+      "cost_usd": 0.0447
+    },
+    "gpt-4o-mini": {
+      "api_calls": 358,
+      "cache_hits": 74,
+      "input_tokens": 130445,
+      "output_tokens": 11727,
+      "cost_usd": 0.0266
+    }
+  },
+  "total_usd": 0.0713
+}

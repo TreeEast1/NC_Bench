@@ -1,0 +1,19 @@
+{
+  "per_model": {
+    "gpt-4o-mini": {
+      "api_calls": 2541,
+      "cache_hits": 486,
+      "input_tokens": 979900,
+      "output_tokens": 83591,
+      "cost_usd": 0.1971
+    },
+    "kimi-k2.6": {
+      "api_calls": 436,
+      "cache_hits": 200,
+      "input_tokens": 675334,
+      "output_tokens": 665638,
+      "cost_usd": 0.0
+    }
+  },
+  "total_usd": 0.1971
+}

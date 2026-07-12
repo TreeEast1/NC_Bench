@@ -381,7 +381,8 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+",
-                    default=["qwen3.5-35b-a3b", "minimax-m2.7", "hy3"])
+                    default=["hy3", "minimax-m2.7", "qwen3.5-35b-a3b",
+                             "deepseek-v4-pro", "qwen3.5-397b-a17b", "kimi-k2.6"])
     ap.add_argument("--out-prefix", default="results/full_metrics")
     args = ap.parse_args()
 

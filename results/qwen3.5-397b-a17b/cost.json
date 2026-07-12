@@ -1,0 +1,19 @@
+{
+  "per_model": {
+    "gpt-4o-mini": {
+      "api_calls": 42,
+      "cache_hits": 12,
+      "input_tokens": 14484,
+      "output_tokens": 1382,
+      "cost_usd": 0.003
+    },
+    "qwen3.5-397b-a17b": {
+      "api_calls": 2,
+      "cache_hits": 10,
+      "input_tokens": 3864,
+      "output_tokens": 414,
+      "cost_usd": 0.0
+    }
+  },
+  "total_usd": 0.003
+}

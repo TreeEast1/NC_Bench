@@ -45,15 +45,23 @@ class BaseModel(abc.ABC):
 
     def chat(self, messages: list[dict[str, str]]) -> ChatResult:
         last_err: Exception | None = None
-        for attempt in range(self.max_retries):
+        max_attempts = self.max_retries
+        for attempt in range(max_attempts):
             try:
                 return self._chat_once(messages)
             except Exception as e:  # noqa: BLE001 - 统一退避重试
                 last_err = e
-                wait = min(2 ** attempt, 20)
+                err_str = str(e)
+                # 429 限流: 用更长退避 + 额外重试次数
+                if "429" in err_str or "rate" in err_str.lower():
+                    wait = min(10 * (attempt + 1), 60)  # 10s, 20s, 30s... 最多 60s
+                    if attempt >= self.max_retries - 1 and attempt < 7:
+                        max_attempts = 8  # 429 额外给到 8 次重试
+                else:
+                    wait = min(2 ** attempt, 20)  # 普通错误: 1s, 2s, 4s, 8s
                 time.sleep(wait)
         raise RuntimeError(
-            f"[{self.name}] chat failed after {self.max_retries} retries: {last_err}"
+            f"[{self.name}] chat failed after {max_attempts} retries: {last_err}"
         )
 
 

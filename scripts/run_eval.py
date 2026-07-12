@@ -53,6 +53,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("--no-resume", action="store_true", help="忽略已有 trace, 从头跑")
     p.add_argument("--concurrency", type=int, default=1, help="并发对话数（线程池）")
+    p.add_argument("--rate-limit", type=float, default=0, help="被测模型请求限速 (RPM, 0=不限)")
+    p.add_argument("--timeout", type=float, default=0, help="被测模型单次请求超时秒数 (0=用默认60s)")
     p.add_argument("--out", default=None, help="输出子目录名（默认用模型名）")
     return p.parse_args()
 
@@ -92,6 +94,10 @@ def main() -> None:
         extra["api_key"] = args.api_key
     if provider == "azure":
         extra["api_version"] = args.api_version or cfg["model"].get("api_version")
+    if args.rate_limit and args.rate_limit > 0:
+        extra["rate_limit_rpm"] = args.rate_limit
+    if args.timeout and args.timeout > 0:
+        extra["timeout"] = args.timeout
     model = build_model(
         provider, model_name, base_url=base_url,
         temperature=cfg["model"].get("temperature", 0.0),

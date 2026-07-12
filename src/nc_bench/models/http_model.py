@@ -27,7 +27,9 @@ class HTTPModel(BaseModel):
     def __init__(self, name: str, base_url: str,
                  api_key: str | None = None,
                  api_key_env: str = "NCBENCH_API_KEY",
-                 send_response_format: bool = True, **kwargs: Any) -> None:
+                 send_response_format: bool = True,
+                 rate_limit_rpm: float = 0,
+                 **kwargs: Any) -> None:
         super().__init__(name, **kwargs)
         if not base_url:
             raise ValueError("HTTPModel 需要 base_url")
@@ -35,6 +37,10 @@ class HTTPModel(BaseModel):
         self.api_key = api_key or os.environ.get(api_key_env) or os.environ.get("NCBENCH_API_KEY", "")
         self.send_response_format = send_response_format
         self._local = threading.local()          # 每线程独立 client
+        # 限速器: rate_limit_rpm > 0 时, 多线程共享一个锁+时间戳, 确保请求间隔
+        self._rate_limit_rpm = rate_limit_rpm
+        self._rate_lock = threading.Lock()
+        self._last_req_time = 0.0
 
     # ---- 每线程独立 httpx client ----
     def _client(self):
@@ -74,7 +80,21 @@ class HTTPModel(BaseModel):
             out_tokens=usage.get("completion_tokens", 0) or 0,
         )
 
+    def _throttle(self) -> None:
+        """限速: 多线程共享, 确保两次请求间隔 >= 60/rpm 秒。"""
+        if self._rate_limit_rpm <= 0:
+            return
+        import time as _time
+        min_interval = 60.0 / self._rate_limit_rpm
+        with self._rate_lock:
+            now = _time.monotonic()
+            elapsed = now - self._last_req_time
+            if elapsed < min_interval:
+                _time.sleep(min_interval - elapsed)
+            self._last_req_time = _time.monotonic()
+
     def _chat_once(self, messages: list[dict[str, str]]) -> ChatResult:
+        self._throttle()  # 限速: 确保请求间隔满足 RPM 限制
         payload = self._payload(messages)
         if _HAS_HTTPX:
             resp = self._client().post(self.endpoint, headers=self._headers(), json=payload)
